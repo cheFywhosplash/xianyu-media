@@ -1,10 +1,22 @@
 /* 公共交互：滚动显现、进度条、数字滚动、图表主题 */
 (function () {
-  // ---- 滚动显现 ----
-  const io = new IntersectionObserver((es) => {
-    es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  // ---- 滚动显现：滚到该段时，整段从左往右弹射渐显 ----
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const revEls = document.querySelectorAll('.reveal');
+  if (reduceMotion) {
+    revEls.forEach((el) => el.classList.add('in'));
+  } else {
+    const io = new IntersectionObserver((es) => {
+      let k = 0;
+      es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.style.setProperty('--rev-delay', Math.min(k++, 4) * 110 + 'ms');
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    revEls.forEach((el) => io.observe(el));
+  }
 
   // ---- 阅读进度 ----
   const bar = document.querySelector('.progress i');
