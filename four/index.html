@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>"回声"｜谁在真正做本地服务</title>
+<link rel="stylesheet" href="../assets/css/style-20261212.css?v=1">
+</head>
+<body>
+<div class="progress"><i></i></div>
+<nav class="nav">
+  <a class="brand" href="../index.html">活跃的<em>假象</em></a>
+  <ul>
+    <li><a href="../one/index.html">"虚火"</a></li>
+    <li><a href="../two/index.html">"同质"</a></li>
+    <li><a href="../three/index.html">"错位"</a></li>
+    <li><a href="index.html" class="on">"回声"</a></li>
+  </ul>
+  <button class="menu-btn" onclick="location.href='../index.html'">回到开头 ↑</button>
+</nav>
+
+<header class="chapter-hero">
+  <div class="wrap">
+    <div class="kicker">第四章　·　回声</div>
+    <h1>谁在真正做<br><span class="hl">本地公共信息服务</span>？</h1>
+    <p class="dek">我们把"本地指向、服务内容、原创程度"合成一个指数，得到的排名和阅读量排名，近乎可以视作两套秩序。</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="lead reveal">如果"发得多"不能解释阅读，那什么能？县级融媒体被赋予的核心职能，是本地公共信息服务——不应该是仅仅把全国的通稿再发一遍，而是告诉本地人：明天哪里停水、孩子怎么入学、医保怎么上报、哪里的路什么时候通。</p>
+
+    <p class="reveal">我们据此构造了一个简单的指数，三个维度等权合成：</p>
+
+    <table class="reveal">
+      <tr><th>维度</th><th>定义</th><th>权重</th></tr>
+      <tr><td>本地指向率</td><td>标题含本县地名、乡镇，或"我县/我市/全镇"等本地指代</td><td class="n">40%</td></tr>
+      <tr><td>服务类内容占比</td><td>民生服务（招聘、停水停电、医保社保、办事）与预警应急（天气、灾害）</td><td class="n">35%</td></tr>
+      <tr><td>原创声明率</td><td>带微信原创标识的推文比例，封顶 40%</td><td class="n">25%</td></tr>
+    </table>
+
+    <figure class="reveal">
+      <div id="rank" class="chart" style="height:720px"></div>
+      <figcaption><b>图 10｜本地信息服务指数排名。</b>仅展示前 12 与后 6。柱子颜色越深表示指数越高；右侧标注该账号的篇均阅读，可与排名对照来看。</figcaption>
+    </figure>
+
+    <p class="reveal">排在前面的，是东胜发布（<span class="num">72.7</span>）、桐乡发布与昆山发布、龙南发布（<span class="num">68.6</span>）。它们的共同点是：标题里大量出现本县地名，服务类内容占比在 <span class="num">15%</span> 以上，原创声明率也不低——东胜发布有 <span class="num">42.3%</span> 的推文带原创标识。</p>
+
+    <p class="reveal">排在末尾的是云潮新闻（<span class="num">12.6</span>）。它的 120 篇推文里，标题出现本地指向的只有 <span class="hl-red">2.5%</span>，内容多是"西安一男子""29 岁男演员""3 名游客误入婚宴"这类全国社会新闻——严格说，它更像一个搬运号，而不是县级融媒体。</p>
+
+    <figure class="reveal">
+      <div id="scatter" class="chart"></div>
+      <figcaption><b>图 11｜服务指数与篇均阅读。</b>横轴为本地信息服务指数，纵轴为篇均阅读。两者相关系数仅 0.13——把服务做好，并不会自动换来流量。</figcaption>
+    </figure>
+
+    <p class="reveal">这张图是整篇报道里最不"爽"的一张。它说明：<b>做本地服务，和获得高阅读，是两件不同的事。</b>云潮新闻的指数垫底，篇均阅读却有 9,821，排第 7；今日逊克的指数 63.8，服务类内容占比 32%，篇均阅读只有 664，全样本最低。</p>
+
+    <p class="reveal">这正是"活跃假象"的另一面：当考核只看阅读量、只看更新条数时，账号会被推向成本最低、流量最高的路径——搬运全国新闻；而真正需要投入采写的本地服务信息，因为"看的人少"，反而被边缘化。</p>
+
+    <figure class="reveal">
+      <div style="position:relative">
+        <div id="map" class="chart tall"></div>
+        <div id="inset" style="position:absolute;right:6px;bottom:6px;width:124px;height:164px;border:1px solid #d8d1c2;background:#fffdf9"></div>
+        <div style="position:absolute;right:6px;bottom:172px;font-size:11px;color:#7b7469;letter-spacing:.08em">南海诸岛</div>
+      </div>
+      <figcaption><b>图 12｜样本的地理分布与篇均阅读。</b>颜色越深表示该省样本账号的篇均阅读越高。每省仅 1—5 个账号，只能作地理参照，不能据此推断省际差异。<br>底图：DataV.GeoAtlas 标准行政区划（含台湾省、南海诸岛及九段线），仅用于示意，不作为国界依据。</figcaption>
+    </figure>
+
+    <p class="reveal">地理上，样本覆盖 19 个省份。浙江的 5 个账号篇均阅读最高（13,717），江苏 4 个账号次之（9,056）；吉林、山东、云南、辽宁的样本账号篇均阅读均低于 2,100。但每个省只有 1—5 个账号，这更像是一组个案的位置标记，而不是省际比较。</p>
+
+    <figure class="reveal figure-wide">
+      <div id="tree" class="chart" style="height:clamp(540px,46vw,660px)"></div>
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;line-height:1;color:#7b7469;letter-spacing:.04em;margin:10px 2px 0">
+        <span>篇均阅读 664</span>
+        <i style="display:block;width:120px;height:7px;background:linear-gradient(90deg,#f4ede0,#ecd6a8,#f0b95c,#e08e2a,#c86b12,#9e4c0c)"></i>
+        <span>26,347</span>
+      </div>
+      <figcaption><b>图 13｜把地图拆成块：19 个省、38 个账号。</b>矩形树图里每个小格是一个账号，格的面积等于它的推文数，颜色越深表示篇均阅读越高；图形每 4 秒在矩形树图与旭日图之间切换一次——同一份数据，换一种画法，内圈是省、外圈是号。浙江 5 个号 603 篇、重庆 4 个号 489 篇、江苏 4 个号 480 篇，三块合起来就占了样本的三分之一；但块的大小与颜色并不重合：最红安 133 篇、篇均 2,375，大潮网 120 篇、篇均 26,347。悬停可看每个账号的篇数与篇均。</figcaption>
+    </figure>
+
+    <h2 style="font-size:34px;line-height:1.4;margin:72px 0 10px;font-weight:900" class="reveal">四个账号，四种活法</h2>
+
+    <div class="cases reveal">
+      <div class="case">
+        <div class="tag">服务 + 流量</div>
+        <h3>东胜发布</h3>
+        <p>内蒙古鄂尔多斯。42.3% 的推文带原创标识，服务类内容占 21.1%，篇均阅读 7,624。指数第一，阅读也在前六——样本里少见的"两全"。</p>
+        <div class="kv"><div>指数<b>72.7</b></div><div>篇均阅读<b>7,624</b></div><div>日均<b>5.3 条</b></div></div>
+      </div>
+      <div class="case">
+        <div class="tag">本地深耕</div>
+        <h3>桐乡发布</h3>
+        <p>浙江嘉兴。90% 的标题带本地指向，篇均阅读 16,970，全样本第二。日均只发 6.7 条，不靠“人海战术”。</p>
+        <div class="kv"><div>指数<b>68.6</b></div><div>篇均阅读<b>16,970</b></div><div>本地指向<b>90%</b></div></div>
+      </div>
+      <div class="case">
+        <div class="tag">流量逻辑</div>
+        <h3>云潮新闻</h3>
+        <p>浙江。本地指向 2.5%，服务类内容 8.3%，指数全样本最低；篇均阅读 9,821，却排第 7。搬运全国社会新闻，是这个样本里性价比最高的做法。</p>
+        <div class="kv"><div>指数<b>12.6</b></div><div>篇均阅读<b>9,821</b></div><div>本地指向<b>2.5%</b></div></div>
+      </div>
+      <div class="case">
+        <div class="tag">服务无人看</div>
+        <h3>今日逊克</h3>
+        <p>黑龙江黑河。本地指向 72%，服务类内容占 32%，指数 63.8；篇均阅读 664，全样本垫底。"早安逊克"一天一张图，构成了日更，却也让人看了沉默。</p>
+        <div class="kv"><div>指数<b>63.8</b></div><div>篇均阅读<b>664</b></div><div>日均<b>5.4 条</b></div></div>
+      </div>
+    </div>
+
+    <h2 style="font-size:34px;line-height:1.4;margin:72px 0 10px;font-weight:900" class="reveal">方法、口径与局限</h2>
+
+    <table class="reveal">
+      <tr><th>项目</th><th>说明</th></tr>
+      <tr><td>样本</td><td>38 个县级融媒体微信公众号，按区域（东/中/西/东北）与活跃度分层抽取，覆盖 19 个省份；含 1 个镇级账号（东莞厚街）。</td></tr>
+      <tr><td>时间</td><td>各账号取最近约 120 篇推文，实际覆盖 2026-02-15 至 2026-12-02，窗口长度 7—290 天不等。</td></tr>
+      <tr><td>总量</td><td>4,668 篇；其中 26 个账号可获取全文，共 3,185 篇，用于内容类型与正文分析。</td></tr>
+      <tr><td>发布强度</td><td>推文总数 ÷ 有更新的天数，用于消除窗口长短差异，不等同于"日均推送次数"。</td></tr>
+      <tr><td>内容类型</td><td>标题关键词规则判定，无法归类时用正文前 600 字辅助；共 13 类，人工抽检修正。</td></tr>
+      <tr><td>阅读数</td><td>采集时点的页面快照，会随时间增长；未出现 10 万+ 样本，最大值为 76,900。</td></tr>
+      <tr><td>缺失</td><td>厚街发布的"在看/分享"、看巴南的部分互动字段在源数据中为空，分析互动率时已排除，不作 0 处理。</td></tr>
+    </table>
+
+    <div class="quote reveal">
+      局限：38 个号不是随机样本，阅读量是快照所得，"本地指向"也只是标题层面的代理指标。<br>
+      但方向上，数据给出的信号是一致的——<b>发布量可以制造活跃表象，但吸引不了注意力。</b>
+      <small>若需复现：全部原始数据、字段定义与清洗脚本随作品提交。</small>
+    </div>
+
+    <p class="reveal">回到最初的问题：发得多，是不是就有人看？</p>
+
+    <p class="reveal">数据给出否定的答案。<span class="num">26.6%</span> 的推文来自"高发低效"的 10 个号，它们只拿到 <span class="hl-red">10.6%</span> 的阅读；<span class="num">11.3%</span> 的次条只换来 <span class="hl-red">2.1%</span> 的阅读；<span class="num">11.8%</span> 的标题在重复，<span class="num">6.6%</span> 的推文敢声明原创。</p>
+
+    <p class="reveal">"活跃"有两种表现形式：一种体现在日历上，可以靠排期、转发；另一种是映射到读者心里的活跃，只能靠增强群众联系程度实现。县级融媒体真正稀缺的，从来不是产能，而是<span class="hl">因地制宜、走好走实网上群众路线的能力</span>。</p>
+
+    <p class="reveal" style="font-size:23px;line-height:2;color:#17171a">否则，日更三千条，也只是在一个没有回声的房间里自言自语。</p>
+  </div>
+</main>
+
+<a class="next" href="../index.html">回到开头　——　"发得多，是否等于有人看？"<span>（点击返回封面）</span></a>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <h4>数据来源</h4>
+      38 个县级融媒体微信公众号公开推文，采集于 2026 年 11 月 30 日—12 月 2 日，共 4,668 条。<br>
+      字段：发布日期、标题、作者、摘要、序号、阅读/点赞/在看/评论/分享/赞赏、原创标记、发布地区、正文。
+    </div>
+    <div>
+      <h4>制作</h4>
+      媒体数据挖掘与分析 · 小组作业<br>
+      指导老师：向安玲<br>
+      网站搭建：王钧毅<br>
+      文稿撰写：王钧毅<br>
+      排版：王钧毅<br>
+      可视化呈现：王钧毅<br>
+      分析工具：Python（openpyxl）<br>
+      可视化：ECharts 5
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/echarts.min.js"></script>
+<script src="../assets/js/data.js?v=20261204e"></script>
+<script src="../assets/js/china.js"></script>
+<script src="../assets/js/common.js?v=20261204e"></script>
+<script>
+const D=window.DATA, A=D.accounts, charts=[];
+const IDX=A.slice().sort((a,b)=>b.index-a.index);
+
+// 排名
+(function(){
+  const top=IDX.slice(0,12), bot=IDX.slice(-6);
+  const list=top.concat([{name:'…',index:null}]).concat(bot);
+  const c=echarts.init(document.getElementById('rank'));
+  c.setOption(Object.assign(baseOpt(),{
+    grid:{left:10,right:96,top:10,bottom:10,containLabel:true},
+    xAxis:{type:'value',max:80,show:false},
+    yAxis:{type:'category',inverse:true,data:list.map(a=>a.name),axisLine:{show:false},axisTick:{show:false},
+      axisLabel:{fontSize:12,color:C.ink}},
+    series:[{type:'bar',barWidth:14,
+      data:list.map(a=>({value:a.index,itemStyle:{color:a.index==null?'#fff':(a.index>55?C.deep:(a.index>35?'#d9b877':'#c9c2b3'))}})),
+      label:{show:true,position:'right',fontSize:11,color:C.muted,
+        formatter:p=>{const a=list[p.dataIndex];return a.index==null?'':'指数 '+a.index+'　阅读 '+fmt(a.mean);}}}],
+    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
+      const a=list[p.dataIndex];
+      if(a.index==null)return '';
+      return `<b>${a.name}</b><br>指数 ${a.index}<br>本地指向 ${a.localShare}% · 服务 ${a.svcShare}%<br>原创声明 ${a.orig}%<br>篇均阅读 ${fmtFull(a.mean)}`;
+    }})
+  }));
+  charts.push(c);
+})();
+
+// 散点
+(function(){
+  const c=echarts.init(document.getElementById('scatter'));
+  c.setOption(Object.assign(baseOpt(),{
+    grid:{left:66,right:40,top:30,bottom:56},
+    xAxis:{type:'value',name:'本地信息服务指数',nameLocation:'middle',nameGap:36,
+      nameTextStyle:{fontSize:12,color:C.muted},min:0,max:80,
+      axisLine:{lineStyle:{color:C.line}},axisTick:{show:false},splitLine:{show:false},
+      axisLabel:{fontSize:11,color:C.muted}},
+    yAxis:{type:'value',name:'篇均阅读',nameTextStyle:{fontSize:12,color:C.muted},
+      axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
+      axisLabel:{fontSize:11,color:C.muted,formatter:v=>v/1000+'k'}},
+    series:[{type:'scatter',data:A.map(a=>({value:[a.index,a.mean,a.name],
+      itemStyle:{color:a.index<30?'rgba(192,57,43,.7)':'rgba(248,166,2,.7)',borderColor:'#fff',borderWidth:1}})),
+      symbolSize:10,
+      label:{show:true,position:'right',fontSize:10,color:'#6f6a60',distance:6,
+        formatter:p=>['东胜发布','桐乡发布','云潮新闻','今日逊克','最红安','厚街发布','大潮网','寿光融媒'].includes(p.data.value[2])?p.data.value[2]:''},
+      labelLayout:{hideOverlap:true},
+      emphasis:{scale:1.5}}],
+    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
+      const v=p.data.value;
+      return `<b>${v[2]}</b><br>服务指数 ${v[0]}<br>篇均阅读 ${fmtFull(v[1])}`;
+    }})
+  }));
+  charts.push(c);
+})();
+
+// 地图
+(function(){
+  echarts.registerMap('china', window.CHINA_GEO);
+  const MAIN=JSON.parse(JSON.stringify(window.CHINA_GEO));
+  MAIN.features=MAIN.features.filter(f=>String(f.properties.adcode)!=='100000_JD');
+  echarts.registerMap('chinaMain', MAIN);
+  const SUF={'浙江':'浙江省','重庆':'重庆市','江苏':'江苏省','福建':'福建省','吉林':'吉林省','湖北':'湖北省','四川':'四川省','黑龙江':'黑龙江省','河南':'河南省','江西':'江西省','山东':'山东省','安徽':'安徽省','云南':'云南省','湖南':'湖南省','内蒙古':'内蒙古自治区','甘肃':'甘肃省','贵州':'贵州省','辽宁':'辽宁省','广东':'广东省'};
+  const data=D.provinces.map(p=>({name:SUF[p.name]||p.name,value:p.mean,acc:p.accounts,n:p.n,rate:p.rate}));
+  const c=echarts.init(document.getElementById('map'));
+  c.setOption(Object.assign(baseOpt(),{
+    visualMap:{min:500,max:14000,left:10,bottom:8,calculable:false,orient:'vertical',
+      itemWidth:11,itemHeight:96,itemGap:8,
+      inRange:{color:['#f6f1e6','#ecd6a8','#f8a602','#c86b12']},
+      textStyle:{fontSize:11,color:C.muted},text:['篇均阅读高','低']},
+    series:[{type:'map',map:'chinaMain',roam:false,layoutCenter:['50%','48%'],layoutSize:'118%',
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#cbc3b2',borderWidth:.9},
+      label:{show:true,fontSize:10,color:'#5f5a51',
+        formatter:p=>p.data?String(p.name).replace(/省|市|自治区|特别行政区|壮族|回族|维吾尔/g,''):''},
+      emphasis:{label:{show:true,fontSize:11,color:'#17171a',fontWeight:'bold'},itemStyle:{areaColor:'#f8d48a'}},
+      select:{disabled:true},
+      data:data}],
+    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
+      if(!p.data)return p.name+'<br><span style="opacity:.6">无样本</span>';
+      return `<b>${p.name}</b><br>账号 ${p.data.acc} 个 · ${p.data.n} 篇<br>篇均阅读 ${fmtFull(p.data.value)}<br>日均发文 ${p.data.rate} 条`;
+    }})
+  }));
+  charts.push(c);
+
+  // 南海诸岛插图
+  const ins=echarts.init(document.getElementById('inset'));
+  ins.setOption({
+    animation:false,
+    geo:{map:'china',silent:true,center:[113.5,12.5],zoom:4.2,
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
+      label:{show:false},emphasis:{disabled:true}},
+    series:[{type:'map',map:'china',silent:true,center:[113.5,12.5],zoom:4.2,
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
+      data:[],emphasis:{disabled:true}}]
+  });
+  charts.push(ins);
+})();
+// 省份 → 账号：矩形树图 ⇄ 旭日图（面积=篇数，颜色=篇均阅读）
+(function(){
+  const el=document.getElementById('tree');
+  if(!el) return;
+  const narrow=el.clientWidth<700;
+  const byProv={};
+  A.forEach(a=>{(byProv[a.prov]=byProv[a.prov]||[]).push(a);});
+  const MN=Math.min.apply(null,A.map(a=>a.mean)), MX=Math.max.apply(null,A.map(a=>a.mean));
+  const STOPS=[[244,237,224],[236,214,168],[240,185,92],[224,142,42],[200,107,18],[158,76,12]];
+  const tone=function(v){
+    const t=(Math.log(v)-Math.log(MN))/(Math.log(MX)-Math.log(MN));
+    const x=t*(STOPS.length-1), i=Math.min(STOPS.length-2,Math.floor(x)), f=x-i;
+    const c=STOPS[i].map(function(q,k){return Math.round(q+(STOPS[i+1][k]-q)*f);});
+    return {c:'rgb('+c.join(',')+')', light:t<0.58, rgb:c};
+  };
+  // 外层（省）用浅底色，保证省名可读；内层（账号）用满色的深浅表示篇均
+  const pale=function(rgb){
+    const w=0.62, p=[253,252,250];
+    return 'rgb('+rgb.map(function(q,k){return Math.round(q+(p[k]-q)*w);}).join(',')+')';
+  };
+  const data=Object.keys(byProv).map(function(p){
+    const list=byProv[p].slice().sort(function(x,y){return y.n-x.n;});
+    const n=list.reduce(function(s,a){return s+a.n;},0);
+    const mean=Math.round(list.reduce(function(s,a){return s+a.mean*a.n;},0)/n);
+    const pc=tone(mean);
+    return {name:p,value:n,mean:mean,accs:list.length,itemStyle:{color:pale(pc.rgb)},
+      children:list.map(function(a){
+        const ac=tone(a.mean);
+        return {name:a.name,value:a.n,mean:a.mean,rate:a.rate,prov:p,
+          itemStyle:{color:ac.c},label:{color:ac.light?C.ink:'#fffdf9'}};
+      })};
+  }).sort(function(x,y){return y.value-x.value;});
+  const total=data.reduce(function(s,d){return s+d.value;},0);
+  // 旭日图内圈只给够宽的省留标签，避免小扇区文字挤成一团
+  data.forEach(function(d){ d.label={show:d.value/total>0.055,rotate:0}; });
+  const tip=function(p){
+    const d=p.data||{};
+    if(d.children){
+      return '<b>'+d.name+'</b><br>'+d.accs+' 个账号 · '+fmtFull(d.value)+' 篇（'+(d.value/total*100).toFixed(1)+'%）<br>篇均阅读 '+fmtFull(d.mean);
+    }
+    return '<b>'+d.name+'</b><br>'+d.prov+' · '+fmtFull(d.value)+' 篇<br>篇均阅读 '+fmtFull(d.mean)+'<br>日均 '+d.rate+' 条';
+  };
+  const treeOpt={series:[{type:'treemap',id:'prov-tree',roam:false,nodeClick:undefined,
+    animationDurationUpdate:900,universalTransition:true,breadcrumb:{show:false},
+    left:2,top:2,right:2,bottom:2,
+    label:{show:true,fontSize:narrow?8.5:11,overflow:'truncate',
+      formatter:function(p){return (p.data||{}).name||'';}},
+    upperLabel:{show:true,height:narrow?15:21,fontSize:narrow?8.5:11.5,fontWeight:700,color:C.ink,
+      formatter:function(p){const d=p.data||{};if(!d.accs)return d.name||'';return narrow?d.name:(d.name+'　'+d.accs+' 个号');}},
+    itemStyle:{borderColor:'#fdfcfa',borderWidth:2,gapWidth:2},
+    levels:[
+      {itemStyle:{borderWidth:0,gapWidth:4,borderColor:'#fdfcfa'}},
+      {itemStyle:{borderWidth:1,borderColor:'rgba(253,252,250,.9)',gapWidth:1},
+       label:{fontSize:narrow?9:10.5}}
+    ],
+    data:data,tooltip:Object.assign(baseOpt().tooltip,{formatter:tip})}]};
+  const sunOpt={series:[{type:'sunburst',id:'prov-tree',radius:narrow?['24%','92%']:['20%','92%'],
+    center:['50%','51%'],sort:null,nodeClick:undefined,animationDurationUpdate:900,universalTransition:true,
+    itemStyle:{borderWidth:1.2,borderColor:'rgba(253,252,250,.85)'},
+    label:{show:false},
+    levels:[
+      {},
+      {r0:narrow?'24%':'20%',r:narrow?'52%':'50%',
+       label:{show:true,rotate:0,fontSize:narrow?9.5:11.5,color:C.ink},
+       itemStyle:{borderWidth:2}},
+      {r0:narrow?'52%':'50%',r:'92%',label:{show:false}}
+    ],
+    data:data,tooltip:Object.assign(baseOpt().tooltip,{formatter:tip})}]};
+  const c=echarts.init(el);
+  charts.push(c);
+  let cur=treeOpt;
+  c.setOption(cur);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let timer=null;
+  const tick=function(){cur=(cur===treeOpt)?sunOpt:treeOpt;c.setOption(cur);};
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting&&!timer){timer=setInterval(tick,4200);}
+      else if(!e.isIntersecting&&timer){clearInterval(timer);timer=null;}
+    });
+  },{threshold:.2}).observe(el);
+})();
+
+onResize(charts);
+</script>
+</body>
+</html>

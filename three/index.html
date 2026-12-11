@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>"错位"｜头条 6,612，次条 1,121</title>
+<link rel="stylesheet" href="../assets/css/style-20261212.css?v=1">
+<style>
+/* 图表高度就地声明：即便外部样式表被缓存成旧版，桑基图也不会被压扁 */
+#sankey{height:760px}
+@media (max-width:820px){#sankey{height:600px}}
+</style>
+</head>
+<body>
+<div class="progress"><i></i></div>
+<nav class="nav">
+  <a class="brand" href="../index.html">活跃的<em>假象</em></a>
+  <ul>
+    <li><a href="../one/index.html">"虚火"</a></li>
+    <li><a href="../two/index.html">"同质"</a></li>
+    <li><a href="index.html" class="on">"错位"</a></li>
+    <li><a href="../four/index.html">"回声"</a></li>
+  </ul>
+  <button class="menu-btn" onclick="location.href='../four/index.html'">下一章 →</button>
+</nav>
+
+<header class="chapter-hero">
+  <div class="wrap">
+    <div class="kicker">第三章　·　错位</div>
+    <h1>头条 <span class="hl">6,612</span>，次条 <span class="hl-red">1,121</span><br><span style="display:block;font-size:.5em;letter-spacing:.06em;margin-top:-.02em;color:var(--accent-deep)">“6：1”</span></h1>
+    <p class="dek">同一次群发，第一条和第五条几乎不在同一个世界。多出来的那些推送，究竟发给了谁？</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="lead reveal">在微信公众号里，一次群发可以带 8 条内容。它们共享同一个推送时间、同一批对象用户，却按顺序排成 1、2、3……读者点开哪一条是个有点残酷的命题。</p>
+
+    <p class="reveal">我们把 4,668 条推文按"序号"拆开来看：头条 <span class="num">4,139</span> 条，次条及以后 <span class="num">529</span> 条。头条篇均阅读 <span class="hl">6,612</span>，中位数 3,690；次条篇均 <span class="hl-red">1,121</span>，中位数只有 <span class="hl-red">485</span>。</p>
+
+    <figure class="reveal">
+      <div id="box" class="chart" style="height:420px"></div>
+      <figcaption><b>图 7｜头条与次条的阅读分布。</b>按单篇阅读量分箱，纵轴为组内占比。头条的峰值在 2,000–5,000，次条的峰值在 200–500——两者几乎不重叠。中位阅读：头条 3,690，次条 485。</figcaption>
+    </figure>
+
+    <div class="stats reveal">
+      <div class="stat"><div class="v" data-count="11.3" data-dec="1">0</div><div class="u">%</div><div class="l">次条占全部推文<br>（529 / 4,668）</div></div>
+      <div class="stat"><div class="v" data-count="2.1" data-dec="1">0</div><div class="u">%</div><div class="l">次条拿到的<br>阅读份额</div></div>
+      <div class="stat"><div class="v" data-count="7.6" data-dec="1">0</div><div class="u">×</div><div class="l">头条中位阅读<br>是次条的倍数</div></div>
+    </div>
+
+    <p class="reveal">换算一下：这 529 条次条，占用了 <span class="num">11.3%</span> 的编辑产能，只换回 <span class="hl-red">2.1%</span> 的阅读。如果把"发布量"当作成绩单，它们是有效的；如果把"传播"当作成绩单，它们接近于零。</p>
+
+    <figure class="reveal figure-wide">
+      <div class="sk-head"><span>谁发的 · 放在第几条</span><span>带宽 = 篇数</span><span>单篇阅读量</span></div>
+      <div class="sk-legend">
+        <span><i style="background:#f8a602"></i>高发高效（8 个号）</span>
+        <span><i style="background:#b8873c"></i>低发高效（11 个号）</span>
+        <span><i style="background:#c0392b"></i>高发低效（10 个号）</span>
+        <span><i style="background:#b3aa9a"></i>低发低效（9 个号）</span>
+        <span><i style="background:#5c554b"></i>次条及以后（4 类合并）</span>
+        <span class="sk-tip">左侧为头条位，右侧为阅读档位</span>
+      </div>
+      <div id="sankey" class="chart sk"></div>
+      <figcaption><b>图 8｜4,668 篇推文的三段分流。</b>左侧四个色块是"高发／低发 × 高效／低效"四类账号的头条推文，最下面一支是全部 529 篇次条（四类合并绘制，因只占 11%）；右侧为单篇阅读的四个档位，自上而下由高到低，带宽即篇数。头条入口之后，四类账号分道扬镳——高发高效的 890 篇有 51.9% 直接落进"1 万+"，高发低效的 1,054 篇只有 4.6%；而次条不分账号，几乎整支滑向"500 以下"。悬停可查看每条流向的篇数与合计阅读。</figcaption>
+    </figure>
+
+    <p class="reveal">把第一章的四象限和这一章的版位叠在一起，分层就更清楚了：<b>版位决定了起点，账号决定了下坠的速度。</b>同样站在头条位上，高发高效的 890 篇有 <span class="hl">51.9%</span> 直接冲进"1 万+"，高发低效的 1,054 篇只有 <span class="hl-red">4.6%</span>，三分之一停在 500—2,000 之间；至于次条，529 篇里有 <span class="hl-red">51.0%</span> 连 500 都没有到。</p>
+
+    <p class="reveal">更值得注意的是次条的内容。它们常常是转载的通稿、外地的社会新闻、以及"早安""夜读"这类模板化栏目。今日逊克的"早安逊克"系列，正文只有一张图片，阅读数长期在 <span class="num">200</span> 上下（148—341 之间）——却一天不落地出现在推送列表里。</p>
+
+    <figure class="reveal">
+      <div id="lorenz" class="chart"></div>
+      <figcaption><b>图 9｜阅读的集中度。</b>横轴为账号内按阅读降序排列的文章累计占比，纵轴为累计阅读占比。曲线越靠上，说明越依赖少数几篇"爆款"。竖虚线处即"前 10% 文章"，最红安已累计 38.6% 的阅读，大潮网为 20.8%。</figcaption>
+    </figure>
+
+    <p class="reveal">每个账号内部，阅读都高度集中。最红安的前 10% 文章拿走了 <span class="num">38.6%</span> 的阅读，厚街发布 <span class="num">32.6%</span>，今日逊克 <span class="num">34.9%</span>；相对均衡的大潮网和桐乡发布也在 <span class="num">20%</span> 以上。全样本层面，仅 4 个账号就贡献了 <span class="hl">29.4%</span> 的总阅读。</p>
+
+    <p class="reveal">这意味着，一个号看上去"每天在更新"，实际被读到的可能只有每周一两篇。其余的内容，构成了漂亮的更新日历，却没有进入任何人的信息流。</p>
+
+    <div class="quote reveal">
+      一级传播看头条，二级传播靠转发。<br>
+      当次条既不进头条位、又不具备转发价值时，它就只是"发布"，不是"传播"。
+      <small>样本中次条篇均阅读 1,121，低于 77% 的头条文章。</small>
+    </div>
+
+    <p class="reveal">到这里，"活跃假象"的三层结构已经清楚：<b>产能上很活跃</b>（日均 6.7 条），<b>内容上很同质</b>（11.8% 标题重复、6.6% 原创声明），<b>结构上很错位</b>（次条占 11% 产量、2% 阅读）。</p>
+
+    <p class="reveal">那么，有没有账号真的做成了"本地公共信息服务"？</p>
+  </div>
+</main>
+
+<a class="next" href="../four/index.html">"回声"　——　谁在真正做本地服务<span>（点击跳转下一页）</span></a>
+
+<footer>
+  <div class="wrap cols">
+    <div><h4>口径说明</h4>"序号"为微信公众号同一次群发中的位置，1 为头条。<br>部分账号采集时只保留头条与次条，故次条占比为下限。</div>
+    <div><h4>阅读集中度</h4>累计曲线按账号内单篇阅读降序排列计算，取样间隔 4 篇。</div>
+  </div>
+</footer>
+
+<script src="../assets/js/echarts.min.js"></script>
+<script src="../assets/js/data.js?v=20261204e"></script>
+<script src="../assets/js/sankey.js?v=20261208a"></script>
+<script src="../assets/js/common.js?v=20261204e"></script>
+<script>
+const D=window.DATA, A=D.accounts, charts=[];
+
+// 三段分流：头条（四象限）＋次条 → 阅读档
+(function(){
+  const S=window.SANKEY;
+  const QC={'高发高效':'#f8a602','低发高效':'#b8873c','高发低效':'#c0392b','低发低效':'#b3aa9a'};
+  const BC={'1万+':'#d98600','2,000–1万':'#e2a53a','500–2,000':'#cfc7b6','≤500':'#a89f8c'};
+  const BIN4=['1万+','2,000–1万','500–2,000','≤500'];
+  const MAP={'≤200':'≤500','200–500':'≤500','500–2,000':'500–2,000',
+             '2,000–5,000':'2,000–1万','5,000–1万':'2,000–1万','1万+':'1万+'};
+  const narrow = innerWidth < 640;
+
+  // 头条按象限分开，次条四类合并成一支
+  const src=[];
+  S.groups.filter(g=>g.pos==='头条').forEach(g=>src.push({
+    id:g.id, name:g.id, q:g.q, n:g.n, read:g.read, mean:g.mean
+  }));
+  const subs=S.groups.filter(g=>g.pos==='次条');
+  src.push({
+    id:'次条及以后', name:'次条及以后', q:null,
+    n:subs.reduce((s,g)=>s+g.n,0), read:subs.reduce((s,g)=>s+g.read,0),
+    mean:subs.reduce((s,g)=>s+g.read,0)/subs.reduce((s,g)=>s+g.n,0)
+  });
+
+  // 汇总到四档
+  const agg={};
+  const key=(s,t)=>{const k=s+'|'+t;return agg[k]||(agg[k]={n:0,read:0});};
+  S.links.forEach(l=>{
+    const g=S.groups.find(x=>x.id===l.source);
+    const s=g.pos==='头条'?g.id:'次条及以后';
+    const t=MAP[l.target];
+    const a=key(s,t);
+    a.n+=l.value; a.read+=l.read;
+  });
+
+  const nMap={};
+  src.forEach(g=>{nMap[g.id]=g;});
+  const nodes=src.map(g=>({
+    name:g.name, kind:'g', n:g.n, read:g.read, mean:g.mean, q:g.q,
+    itemStyle:{color:g.q?QC[g.q]:'#5c554b', opacity:1, borderWidth:0},
+    label:{position:'left', distance: narrow?4:10}
+  }));
+  const binTotal={};
+  Object.keys(agg).forEach(k=>{const t=k.split('|')[1];binTotal[t]=(binTotal[t]||0)+agg[k].n;});
+  const binRead={};
+  Object.keys(agg).forEach(k=>{const t=k.split('|')[1];binRead[t]=(binRead[t]||0)+agg[k].read;});
+  BIN4.forEach(b=>nodes.push({
+    name:b, kind:'b', n:binTotal[b]||0, read:binRead[b]||0,
+    itemStyle:{color:BC[b], borderWidth:0},
+    label:{position:'right', distance: narrow?4:10}
+  }));
+
+  const links=Object.keys(agg).map(k=>{
+    const [s,t]=k.split('|');
+    return {source:s,target:t,value:agg[k].n,read:agg[k].read};
+  }).filter(l=>l.value>0);
+
+  const c=echarts.init(document.getElementById('sankey'));
+  const SHORT={'2,000–1万':'2千–1万','500–2,000':'500–2千'};
+  const opt=Object.assign(baseOpt(),{
+    animationDuration:1500,
+    animationEasing:'cubicOut',
+    series:[{
+      type:'sankey',
+      left: narrow? 68 : 158,
+      right: narrow? 66 : 138,
+      top: 8, bottom: 8,
+      nodeWidth: narrow? 8 : 13,
+      nodeGap: narrow? 14 : 26,
+      nodeAlign:'left',
+      layoutIterations: 48,
+      draggable:false,
+      data:nodes,
+      links:links,
+      lineStyle:{color:'source',opacity:.30,curveness:.52},
+      itemStyle:{borderWidth:0},
+      label:{
+        formatter:p=>{
+          const n=p.data.n.toLocaleString('en-US');
+          if(p.data.kind==='g'){
+            if(narrow && p.name.indexOf('·')>0){
+              const ps=p.name.split('·');
+              return `{a|${ps[0]}}\n{b|${ps[1]} ${n} 篇}`;
+            }
+            return `{a|${p.name}}\n{b|${n} 篇}`;
+          }
+          const nm=narrow?(SHORT[p.name]||p.name):p.name;
+          return `{a|${nm}}\n{b|${n} 篇}`;
+        },
+        rich:{
+          a:{fontSize:narrow?10.5:12.5,fontWeight:700,color:'#3d3a34',lineHeight:narrow?15:19},
+          b:{fontSize:narrow?9.5:11,color:'#8d867a',lineHeight:narrow?13:16}
+        }
+      },
+      emphasis:{focus:'adjacency', lineStyle:{opacity:.62}},
+      blur:{lineStyle:{opacity:.08}, itemStyle:{opacity:.35}}
+    }]
+  });
+  opt.tooltip=Object.assign(baseOpt().tooltip,{trigger:'item',formatter:p=>{
+    if(p.dataType==='edge'){
+      const g=nMap[p.data.source];
+      return `<b>${p.data.source} → ${p.data.target}</b><br>${p.value.toLocaleString('en-US')} 篇　占该组 ${(p.value/g.n*100).toFixed(1)}%<br>合计阅读 ${fmt(p.data.read)}`;
+    }
+    if(p.data.kind==='g'){
+      return `<b>${p.data.name}</b><br>${p.data.n.toLocaleString('en-US')} 篇 · 占全部 ${(p.data.n/S.total*100).toFixed(1)}%<br>篇均阅读 ${fmtFull(p.data.mean)}<br>合计阅读 ${fmt(p.data.read)}`;
+    }
+    return `<b>${p.data.name}</b><br>${p.data.n.toLocaleString('en-US')} 篇 · 占全部 ${(p.data.n/S.total*100).toFixed(1)}%<br>合计阅读 ${fmt(p.data.read)}`;
+  }});
+  c.setOption(opt);
+  charts.push(c);
+})();
+
+// 头条 vs 次条：对数分箱分布
+(function(){
+  const BINS=[[0,200,'≤200'],[200,500,'200–500'],[500,1000,'500–1k'],[1000,2000,'1k–2k'],
+              [2000,5000,'2k–5k'],[5000,10000,'5k–1万'],[10000,20000,'1万–2万'],[20000,1e9,'2万以上']];
+  const share=(arr)=>BINS.map(([lo,hi])=>{
+    const c=arr.filter(v=>v>=lo&&v<hi).length;
+    return +(c/arr.length*100).toFixed(1);
+  });
+  const h=share(D.dots.head), sb=share(D.dots.sub);
+  const c=echarts.init(document.getElementById('box'));
+  c.setOption(Object.assign(baseOpt(),{
+    animation:false,
+    grid:{left:56,right:36,top:52,bottom:74},
+    legend:{top:0,right:0,itemWidth:10,itemHeight:10,textStyle:{fontSize:12,color:C.muted}},
+    xAxis:{type:'category',data:BINS.map(b=>b[2]),axisTick:{show:false},
+      axisLine:{lineStyle:{color:C.line}},axisLabel:{fontSize:11,color:C.muted,interval:0,rotate:26},
+      name:'单篇阅读量',nameLocation:'middle',nameGap:56,nameTextStyle:{fontSize:11,color:C.muted}},
+    yAxis:{type:'value',name:'组内占比（%）',nameTextStyle:{fontSize:11,color:C.muted},
+      axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
+      axisLabel:{fontSize:11,color:C.muted}},
+    series:[
+      {name:'头条（4,139 篇）',type:'bar',data:h,barWidth:18,itemStyle:{color:C.accent},
+        label:{show:true,position:'top',fontSize:10,color:C.deep,formatter:p=>p.value>=4?p.value+'%':''}},
+      {name:'次条及以后（529 篇）',type:'bar',data:sb,barWidth:18,itemStyle:{color:'#a89f8c'},
+        label:{show:true,position:'top',fontSize:10,color:'#6f6a60',formatter:p=>p.value>=4?p.value+'%':''}}
+    ],
+    tooltip:Object.assign(baseOpt().tooltip,{trigger:'axis',axisPointer:{type:'shadow'},
+      formatter:p=>{
+        let r=`<b>${p[0].name}</b><br>`;
+        p.forEach(x=>{r+=`${x.seriesName}：${x.value}%<br>`});
+        return r;
+      }})
+  }));
+  charts.push(c);
+})();
+
+// 集中度曲线
+(function(){
+  const KEEP=['最红安','今日逊克','大潮网'];
+  const COLOR={'最红安':'#c0392b','今日逊克':'#7b3f3a','大潮网':'#f8a602'};
+  const series=KEEP.map(n=>{
+    const L=D.lorenz.find(x=>x.name===n);
+    const a=A.find(x=>x.name===n);
+    const pts=L.curve.slice(0,-1).map((y,k)=>[Math.min(k*4,a.n-1)/(a.n-1)*100,y]);
+    pts.push([100,100]);
+    return {name:n+'（前10%占'+a.top10+'%）',type:'line',data:pts,smooth:true,symbol:'none',
+      lineStyle:{width:2.4,color:COLOR[n]},emphasis:{focus:'series'}};
+  });
+  const all=D.overallCurve.map((y,k)=>[k*100/(D.overallCurve.length-1),y]);
+  all[all.length-1][1]=100;
+  series.push({name:'全部 4,668 篇',type:'line',data:all,smooth:true,symbol:'none',
+    lineStyle:{width:2,color:'#b9b2a3',type:'dashed'},emphasis:{focus:'series'}});
+  const c=echarts.init(document.getElementById('lorenz'));
+  c.setOption(Object.assign(baseOpt(),{
+    grid:{left:62,right:190,top:34,bottom:54},
+    title:{text:'阅读累计占比（%）',left:0,top:0,textStyle:{fontSize:11,color:C.muted,fontWeight:'normal',fontFamily:C.font}},
+    legend:{right:0,top:'middle',orient:'vertical',itemWidth:14,itemHeight:2,itemGap:16,
+      textStyle:{fontSize:12,color:C.muted}},
+    xAxis:{type:'value',min:0,max:100,name:'文章累计占比（%，按阅读从高到低）',nameLocation:'middle',nameGap:32,
+      nameTextStyle:{fontSize:11,color:C.muted},axisLine:{lineStyle:{color:C.line}},axisTick:{show:false},
+      splitLine:{show:false},axisLabel:{fontSize:11,color:C.muted}},
+    yAxis:{type:'value',min:0,max:100,
+      axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
+      axisLabel:{fontSize:11,color:C.muted}},
+    series:series.map((x,i)=>i===0?Object.assign({},x,{markLine:{silent:true,symbol:'none',
+      lineStyle:{color:'#c0392b',type:'dotted',width:1},
+      label:{formatter:'前 10% 文章',fontSize:11,color:C.red,position:'insideStartBottom',rotate:0,distance:6},
+      data:[{xAxis:10}]}}):x)
+  }));
+  charts.push(c);
+})();
+onResize(charts);
+</script>
+</body>
+</html>
