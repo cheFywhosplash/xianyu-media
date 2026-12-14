@@ -49,9 +49,16 @@
       var src = byName[name];
       if (!src) return;
       var slot = SLOTS[i % SLOTS.length];
-      var s = 68 + ((seed + i * 7) % 4) * 6;                 // 68 / 74 / 80 / 86
-      var rot = (((seed + i * 13) % 17) - 8);                // -8° ~ +8°
+      // 大小、歪斜、浓淡、彩铅程度都各不相同，避免排得太整齐
+      var s = 54 + ((seed * 3 + i * 17) % 7) * 8;            // 54 ~ 102px
+      var rot = (((seed + i * 13) % 19) - 9);                // -9° ~ +9°
       var rot2 = (((seed + i * 5) % 9) - 4);
+      var dop = (0.22 + ((seed + i * 19) % 5) * 0.062).toFixed(3);   // .22 ~ .47
+      var dgra = (0.26 + ((seed + i * 3) % 5) * 0.095).toFixed(2);   // .26 ~ .64
+      var dcon = (1.16 + ((seed + i * 5) % 4) * 0.17).toFixed(2);    // 1.16 ~ 1.67
+      var dbr = (1.12 + ((seed + i * 11) % 4) * 0.075).toFixed(2);   // 1.12 ~ 1.35
+      var dsat = (0.32 + ((seed + i * 17) % 4) * 0.14).toFixed(2);   // .32 ~ .74
+      var dring = (0.26 + ((seed + i * 7) % 4) * 0.075).toFixed(2);  // .26 ~ .49
       var off = ((seed + i * 11) % 18);                      // 竖向少量抖动 %
       var top = Math.min(94, Math.max(2, slot[0] + off * 0.35));
 
@@ -60,6 +67,13 @@
       d.style.setProperty('--dw', s + 'px');
       d.style.setProperty('--rot', rot + 'deg');
       d.style.setProperty('--rot2', rot2 + 'deg');
+      d.style.setProperty('--dop', dop);
+      d.style.setProperty('--dgra', dgra);
+      d.style.setProperty('--dcon', dcon);
+      d.style.setProperty('--dbr', dbr);
+      d.style.setProperty('--dsat', dsat);
+      d.style.setProperty('--dring', dring);
+      d.style.setProperty('--dnm', (11 + Math.round((s - 54) / 16)) + 'px');
       d.style.top = 'calc(' + top + '% + ' + (i * 6) + 'px)';
       if (slot[1] === 'l') d.style.left = Math.round(gutter * (0.10 + (i % 3) * 0.09)) + 'px';
       else d.style.right = Math.round(gutter * (0.10 + (i % 3) * 0.09)) + 'px';

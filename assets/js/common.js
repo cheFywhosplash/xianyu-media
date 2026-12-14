@@ -22,8 +22,141 @@
     document.body.insertBefore(svg, document.body.firstChild);
   })();
 
-  // ---- 滚动显现：滚到该段时，整段从左往右弹射渐显 ----
+  // ---- 滚动显现：正文「逐行弹射 / 渐显 / 整段弹射」三种交替，其余元素整块弹射 ----
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 把段落按实测折行拆成 .ln 块，保留原有行内标记（.hl / .num 等）
+  function splitParagraph(p) {
+    const html0 = p.innerHTML;
+    const cs = getComputedStyle(p);
+    let lh = parseFloat(cs.lineHeight);
+    if (!lh || isNaN(lh)) lh = parseFloat(cs.fontSize) * 1.8;
+    if (!p.getBoundingClientRect().width) return false;
+
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null, false);
+    const nodes = [];
+    let nd;
+    while ((nd = walker.nextNode())) nodes.push(nd);
+    if (!nodes.length) return false;
+
+    const TOKEN = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[A-Za-z0-9%$#@&+.,:;'"!?()\-\u2212\u2014\u2013/]+|\s+|[\s\S]/g;
+    const range = document.createRange();
+    const lines = [];
+    let cur = null;
+    const TOL = lh * 0.5;
+
+    for (let ni = 0; ni < nodes.length; ni++) {
+      const node = nodes[ni];
+      const t = node.nodeValue;
+      if (!t) continue;
+      TOKEN.lastIndex = 0;
+      let m;
+      while ((m = TOKEN.exec(t))) {
+        const s = m.index, e = s + m[0].length;
+        range.setStart(node, s);
+        range.setEnd(node, e);
+        const r = range.getBoundingClientRect();
+        const top = r.height ? r.top : (cur ? cur.top : 0);
+        if (!cur || Math.abs(top - cur.top) > TOL) {
+          cur = { top: top, items: [] };
+          lines.push(cur);
+        }
+        cur.items.push({ ni: ni, s: s, e: e });
+      }
+    }
+    if (lines.length < 2) return false;
+
+    const frag = document.createDocumentFragment();
+    lines.forEach((ln) => {
+      const cuts = {};
+      ln.items.forEach((it) => { (cuts[it.ni] = cuts[it.ni] || []).push(it); });
+      const clone = p.cloneNode(true);
+      const ctns = [];
+      const w2 = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT, null, false);
+      let x;
+      while ((x = w2.nextNode())) ctns.push(x);
+      for (let i = 0; i < ctns.length; i++) {
+        const list = cuts[i];
+        ctns[i].nodeValue = list
+          ? list.map((it) => nodes[i].nodeValue.slice(it.s, it.e)).join('')
+          : '';
+      }
+      const ld = document.createElement('div');
+      ld.className = 'ln';
+      while (clone.firstChild) ld.appendChild(clone.firstChild);
+      frag.appendChild(ld);
+    });
+
+    p.innerHTML = '';
+    p.appendChild(frag);
+    p._html0 = html0;
+    const lns = p.querySelectorAll('.ln');
+    for (let i = 0; i < lns.length; i++) lns[i].style.setProperty('--li', i);
+    return true;
+  }
+
+  // 只挑正文里的大段文字（不含图注、案例卡、数字块）
+  const bodyPs = [];
+  document.querySelectorAll('main p.reveal').forEach((p) => {
+    if (p.closest('figcaption,.case,.stat,figure,.quote')) return;
+    bodyPs.push(p);
+  });
+  const MODES = ['line', 'fade', 'block'];
+  let gi = 0, pi = 0;
+  while (pi < bodyPs.length) {
+    const mode = MODES[gi % 3];
+    const cnt = 2 + (gi % 2);          // 每项覆盖 2~3 段，然后换下一种
+    for (let k = 0; k < cnt && pi < bodyPs.length; k++, pi++) {
+      bodyPs[pi].classList.add('rv-' + mode);
+    }
+    gi++;
+  }
+
+  function splitAll() {
+    bodyPs.forEach((p) => {
+      if (!p.classList.contains('rv-line')) return;
+      // 只有一行的话拆不开，退回「整段弹出」，避免文字直接裸露
+      if (!splitParagraph(p)) {
+        p.classList.remove('rv-line');
+        p.classList.add('rv-block');
+        p.classList.remove('in');
+      }
+    });
+  }
+
+  function resplit(p) {
+    if (!p._html0) return;
+    const wasIn = p.classList.contains('in');
+    // 正在播的时候别打断，等下一轮（尺寸/字体变化）再说
+    if (wasIn && performance.now() - (p._inAt || 0) < 1500) return;
+    if (wasIn) p.classList.add('split-static');
+    p.innerHTML = p._html0;
+    p._html0 = '';
+    splitParagraph(p);
+    if (!wasIn) p.classList.remove('split-static');
+  }
+
+  if (!reduceMotion) {
+    splitAll();
+    // 字体落位后折行可能变化：重新拆一次
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        bodyPs.forEach((p) => {
+          if (p.classList.contains('rv-line')) resplit(p);
+        });
+      });
+    }
+    let rzt = null;
+    addEventListener('resize', () => {
+      clearTimeout(rzt);
+      rzt = setTimeout(() => {
+        bodyPs.forEach((p) => {
+          if (p.classList.contains('rv-line')) resplit(p);
+        });
+      }, 260);
+    });
+  }
+
   const revEls = document.querySelectorAll('.reveal');
   if (reduceMotion) {
     revEls.forEach((el) => el.classList.add('in'));
@@ -33,6 +166,7 @@
       es.forEach((e) => {
         if (!e.isIntersecting) return;
         e.target.style.setProperty('--rev-delay', Math.min(k++, 4) * 110 + 'ms');
+        e.target._inAt = performance.now();
         e.target.classList.add('in');
         io.unobserve(e.target);
       });
@@ -112,6 +246,7 @@
     var BASE = SELF.replace(/assets\/js\/common\.js.*$/, '');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var band = null, rows = [], raf = null, last = 0, visible = false, list0 = [];
+    var hoverEl = null;   // 当前被指到的徽章：它放大，其余略缩
 
     // -- 悬停便签 --
     var tip = null, tipEl = null;
@@ -141,6 +276,7 @@
       t.innerHTML = '<b>' + acc.n + '</b>' + introHTML(acc.n);
       t.classList.add('on');
       tipEl = el;
+      hoverEl = el;
       el.classList.add('hot');
       placeTip();
     }
@@ -148,6 +284,7 @@
       if (tip) tip.classList.remove('on');
       if (tipEl) tipEl.classList.remove('hot');
       tipEl = null;
+      hoverEl = null;
     }
     function placeTip() {
       if (!tipEl || !tip) return;
@@ -233,7 +370,8 @@
           bodies.push({
             el: el,
             x: cnt > 1 ? inx + (maxX - 2 * inx) * (i / (cnt - 1)) : maxX / 2,
-            v: (Math.random() < 0.5 ? -1 : 1) * (9 + Math.random() * 11)
+            v: (Math.random() < 0.5 ? -1 : 1) * (9 + Math.random() * 11),
+            sc: 1, sv: 0
           });
         }
         rows.push({ bodies: bodies, size: size, maxX: maxX });
@@ -245,7 +383,8 @@
       for (var r = 0; r < rows.length; r++) {
         var bs = rows[r].bodies;
         for (var i = 0; i < bs.length; i++) {
-          bs[i].el.style.transform = 'translate3d(' + bs[i].x.toFixed(2) + 'px,0,0)';
+          bs[i].el.style.transform =
+            'translate3d(' + bs[i].x.toFixed(2) + 'px,0,0) scale(' + bs[i].sc.toFixed(3) + ')';
         }
       }
       if (tipEl) placeTip();
@@ -265,7 +404,8 @@
         for (pass = 0; pass < 3; pass++) {
           for (i = 0; i < bs.length - 1; i++) {
             var a = bs[i], c = bs[i + 1];
-            var need = s + gapMin;
+            // 悬停放大时，按实际大小算间距，邻居会被顺势挤开
+            var need = s * (a.sc + c.sc) * 0.5 + gapMin;
             var dx = c.x - a.x;
             if (dx < need) {
               var push = (need - dx) / 2 + 0.01;
@@ -286,6 +426,11 @@
           if (d.v > 22) d.v = 22;
           if (d.v < -22) d.v = -22;
           if (Math.abs(d.v) < 6) d.v = (d.v < 0 ? -1 : 1) * (6 + Math.random() * 2);
+
+          // 悬停：被指到的一枚放大，其余略缩，用欠阻尼弹簧做出 Q 弹过冲
+          var tgt = !hoverEl ? 1 : (d.el === hoverEl ? 1.36 : 0.84);
+          d.sv += ((tgt - d.sc) * 150 - d.sv * 10) * dt;
+          d.sc += d.sv * dt;
         }
       }
       render();
