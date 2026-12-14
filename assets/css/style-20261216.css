@@ -161,7 +161,7 @@ a{color:inherit;text-decoration:none}
 .cover-veil{
   position:absolute;inset:0;z-index:2;pointer-events:none;
   background:
-    radial-gradient(56% 44% at 50% 46%,rgba(249,241,224,.93) 0%,rgba(249,241,224,.86) 44%,rgba(249,241,224,.50) 76%,rgba(249,241,224,.06) 100%),
+    radial-gradient(56% 44% at 50% 46%,rgba(249,241,224,.97) 0%,rgba(249,241,224,.93) 42%,rgba(249,241,224,.58) 74%,rgba(249,241,224,.08) 100%),
     linear-gradient(to bottom,rgba(249,241,224,.52) 0%,rgba(249,241,224,.22) 34%,rgba(249,241,224,.08) 62%,rgba(249,241,224,.44) 100%);
 }
 
