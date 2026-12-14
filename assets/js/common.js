@@ -1,37 +1,24 @@
-/* 公共交互：滚动显现、进度条、数字滚动、图表主题 */
+/* 公共交互：纸张底纹、滚动显现、进度条、数字滚动、图表主题、页脚徽章 */
 (function () {
-  // ---- 深色主题：极光丝带底纹 ----
+  // ---- 政务草稿纸：底纹 / 颗粒 / 泛黄晕影（三张固定层，位于所有内容之下） ----
   (function () {
+    ['paper-bg', 'paper-grain', 'paper-vignette'].forEach(function (c) {
+      var d = document.createElement('div');
+      d.className = c;
+      d.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(d, document.body.firstChild);
+    });
+    // 彩铅质感用的扰动滤镜
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'aurora');
-    svg.setAttribute('viewBox', '0 0 1600 900');
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
     svg.setAttribute('aria-hidden', 'true');
-    function grad(id, main, edge) {
-      return '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="0">' +
-        '<stop offset="0" stop-color="' + edge + '" stop-opacity="0"/>' +
-        '<stop offset=".26" stop-color="' + edge + '" stop-opacity=".48"/>' +
-        '<stop offset=".5" stop-color="' + main + '" stop-opacity=".72"/>' +
-        '<stop offset=".76" stop-color="' + edge + '" stop-opacity=".4"/>' +
-        '<stop offset="1" stop-color="' + edge + '" stop-opacity="0"/></linearGradient>';
-    }
-    var bands = [
-      { cls: '', d: 'M -200 118 C 210 20 470 246 800 138 C 1060 54 1210 202 1420 126 C 1570 70 1700 116 1830 80', w: [72, 54, 40, 28, 16, 8], o: .33, g: 'au1' },
-      { cls: 'b2', d: 'M -200 560 C 170 452 430 690 740 566 C 1000 462 1180 640 1400 546 C 1580 470 1710 540 1830 492', w: [58, 44, 32, 22, 13, 6], o: .42, g: 'au2' },
-      { cls: 'b3', d: 'M -200 812 C 90 718 300 886 520 806 C 690 744 830 812 980 764', w: [64, 48, 34, 22, 12, 6], o: .4, g: 'au1' }
-    ];
-    var op = [.16, .2, .24, .28, .34, .42];
-    var html = '<defs>' + grad('au1', '#ffe6b4', '#f7cd82') + grad('au2', '#ffecc8', '#e8b866') + '</defs>';
-    bands.forEach(function (b) {
-      html += '<g class="veil ' + (b.cls ? 'v' + b.cls.slice(1) : '') + '"><g class="band ' + b.cls +
-        '" opacity="' + b.o + '" fill="none" stroke="url(#' + b.g + ')" stroke-linecap="round">';
-      for (var i = 0; i < b.w.length; i++) {
-        html += '<path d="' + b.d + '" stroke-width="' + b.w[i] + '" stroke-opacity="' + op[i] + '"/>';
-      }
-      html += '</g></g>';
-    });
-    svg.innerHTML = html;
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    svg.innerHTML = '<defs><filter id="pencil" x="-12%" y="-12%" width="124%" height="124%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="11" result="t"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="t" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>' +
+      '</filter></defs>';
     document.body.insertBefore(svg, document.body.firstChild);
   })();
 
@@ -91,25 +78,25 @@
   window.fmt = (n) => (n >= 10000 ? (n / 10000).toFixed(1).replace('.0', '') + '万' : Math.round(n).toLocaleString('en-US'));
   window.fmtFull = (n) => Math.round(n).toLocaleString('en-US');
 
-  // ---- ECharts 统一风格 ----
+  // ---- ECharts 统一风格（纸上深墨） ----
   window.C = {
-    accent: '#f8a602',
-    deep: '#f0c47d',
-    red: '#e2685a',
-    ink: '#f3f0e7',
-    muted: '#a29a8d',
-    line: 'rgba(255,255,255,.16)',
-    grid: 'rgba(255,255,255,.075)',
+    accent: '#dd8a0c',
+    deep: '#a8630a',
+    red: '#b23a2c',
+    ink: '#241e16',
+    muted: '#6f6757',
+    line: 'rgba(90,72,44,.30)',
+    grid: 'rgba(90,72,44,.11)',
     font: '"Microsoft YaHei","PingFang SC",sans-serif'
   };
   window.baseOpt = function () {
     return {
       textStyle: { fontFamily: C.font, color: C.ink },
       tooltip: {
-        backgroundColor: 'rgba(18,17,15,.96)', borderWidth: 1,
-        borderColor: 'rgba(255,255,255,.12)',
-        textStyle: { color: '#f3f0e7', fontSize: 13, fontFamily: C.font },
-        padding: [10, 14], extraCssText: 'border-radius:2px;box-shadow:0 8px 26px rgba(0,0,0,.55);'
+        backgroundColor: 'rgba(253,247,233,.98)', borderWidth: 1,
+        borderColor: 'rgba(120,94,52,.42)',
+        textStyle: { color: '#241e16', fontSize: 13, fontFamily: C.font },
+        padding: [10, 14], extraCssText: 'border-radius:2px;box-shadow:0 10px 24px rgba(88,62,26,.22);'
       },
       animationDuration: 900,
       animationEasing: 'cubicOut'
@@ -119,12 +106,56 @@
     addEventListener('resize', () => list.forEach((c) => c && c.resize()));
   };
 
-  // ---- 页脚：38 个账号徽章（水平缓慢漂移 + 相互碰撞） ----
+  // ---- 页脚：38 个账号徽章（水平缓慢漂移 + 相互碰撞 + 悬停说明） ----
   (function () {
     var SELF = document.currentScript ? document.currentScript.src : '';
     var BASE = SELF.replace(/assets\/js\/common\.js.*$/, '');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var band = null, rows = [], raf = null, last = 0, visible = false, list0 = [];
+
+    // -- 悬停便签 --
+    var tip = null, tipEl = null;
+    function ensureTip() {
+      if (tip) return tip;
+      tip = document.createElement('div');
+      tip.className = 'badge-tip';
+      document.body.appendChild(tip);
+      return tip;
+    }
+    function introHTML(name) {
+      var list = (window.DATA && window.DATA.accounts) || [];
+      var a = null;
+      for (var i = 0; i < list.length; i++) if (list[i].name === name) { a = list[i]; break; }
+      if (!a) return '<span>县级融媒体微信公众号</span>';
+      var types = a.types || {}, top = '', tv = -1;
+      for (var k in types) {
+        if (k === '商业推广' || k === '其他') continue;
+        if (types[k] > tv) { tv = types[k]; top = k; }
+      }
+      var s = '<span>' + (a.prov || '—') + ' · 样本 ' + a.n + ' 篇 · 篇均 ' + window.fmtFull(a.mean) + ' 阅读</span>';
+      if (top) s += '<span>内容以「' + top + '」为主 · 本地信息 <em>' + Math.round(a.localShare) + '%</em></span>';
+      return s;
+    }
+    function showTip(acc, el) {
+      var t = ensureTip();
+      t.innerHTML = '<b>' + acc.n + '</b>' + introHTML(acc.n);
+      t.classList.add('on');
+      tipEl = el;
+      el.classList.add('hot');
+      placeTip();
+    }
+    function hideTip() {
+      if (tip) tip.classList.remove('on');
+      if (tipEl) tipEl.classList.remove('hot');
+      tipEl = null;
+    }
+    function placeTip() {
+      if (!tipEl || !tip) return;
+      var r = tipEl.getBoundingClientRect();
+      tip.style.left = (r.left + r.width / 2) + 'px';
+      tip.style.top = r.top + 'px';
+    }
+    addEventListener('scroll', function () { if (tipEl) placeTip(); }, { passive: true });
 
     function build(list) {
       var foot = document.querySelector('footer');
@@ -134,7 +165,7 @@
       band.className = 'badge-band';
       var cap = document.createElement('div');
       cap.className = 'band-cap';
-      cap.innerHTML = '<span>样本 · ' + list.length + ' 个县级融媒体公众号</span>';
+      cap.innerHTML = '<span>样本 · ' + list.length + ' 个县级融媒体公众号</span><i></i>';
       band.appendChild(cap);
       foot.appendChild(band);
 
@@ -189,11 +220,15 @@
           el.className = 'badge-pill';
           el.style.width = size + 'px';
           el.style.height = size + 'px';
-          el.title = a.n;
+          el.setAttribute('aria-label', a.n);
           var img = new Image();
           img.src = /^https?:/.test(a.s) ? a.s : BASE + a.s;
           img.alt = a.n;
           el.appendChild(img);
+          (function (acc, node) {
+            node.addEventListener('mouseenter', function () { showTip(acc, node); });
+            node.addEventListener('mouseleave', hideTip);
+          })(a, el);
           rowEl.appendChild(el);
           bodies.push({
             el: el,
@@ -213,6 +248,7 @@
           bs[i].el.style.transform = 'translate3d(' + bs[i].x.toFixed(2) + 'px,0,0)';
         }
       }
+      if (tipEl) placeTip();
     }
 
     function step(dt) {
@@ -268,11 +304,12 @@
     function boot() {
       if (window.BADGES && window.BADGES.length) { build(window.BADGES); return; }
       var s = document.createElement('script');
-      s.src = BASE + 'assets/js/badges.js?v=20261214';
+      s.src = BASE + 'assets/js/badges.js?v=20261215';
       s.onload = function () { build(window.BADGES || []); };
       document.body.appendChild(s);
     }
     if (document.readyState === 'complete') boot();
     else addEventListener('load', boot);
+    addEventListener('pagehide', hideTip);
   })();
 })();

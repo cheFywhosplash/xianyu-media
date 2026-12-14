@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"错位"｜头条 6,612，次条 1,121</title>
-<link rel="stylesheet" href="../assets/css/style-20261214.css?v=1">
+<link rel="stylesheet" href="../assets/css/style-20261215.css?v=1">
 <style>
 /* 图表高度就地声明：即便外部样式表被缓存成旧版，桑基图也不会被压扁 */
 #sankey{height:760px}
@@ -57,8 +57,8 @@
         <span><i style="background:#f8a602"></i>高发高效（8 个号）</span>
         <span><i style="background:#b8873c"></i>低发高效（11 个号）</span>
         <span><i style="background:#c0392b"></i>高发低效（10 个号）</span>
-        <span><i style="background:#a9a196"></i>低发低效（9 个号）</span>
-        <span><i style="background:#8a8074"></i>次条及以后（4 类合并）</span>
+        <span><i style="background:#b3aa9a"></i>低发低效（9 个号）</span>
+        <span><i style="background:#5c554b"></i>次条及以后（4 类合并）</span>
         <span class="sk-tip">左侧为头条位，右侧为阅读档位</span>
       </div>
       <div id="sankey" class="chart sk"></div>
@@ -100,9 +100,9 @@
 </footer>
 
 <script src="../assets/js/echarts.min.js"></script>
-<script src="../assets/js/data.js?v=20261204e"></script>
+<script src="../assets/js/data.js?v=20261215"></script>
 <script src="../assets/js/sankey.js?v=20261208a"></script>
-<script src="../assets/js/common.js?v=20261214"></script>
+<script src="../assets/js/common.js?v=20261215"></script>
 <script>
 const D=window.DATA, A=D.accounts, charts=[];
 
@@ -143,7 +143,7 @@ const D=window.DATA, A=D.accounts, charts=[];
   src.forEach(g=>{nMap[g.id]=g;});
   const nodes=src.map(g=>({
     name:g.name, kind:'g', n:g.n, read:g.read, mean:g.mean, q:g.q,
-    itemStyle:{color:g.q?QC[g.q]:'#8a8074', opacity:1, borderWidth:0},
+    itemStyle:{color:g.q?QC[g.q]:'#5c554b', opacity:1, borderWidth:0},
     label:{position:'left', distance: narrow?4:10}
   }));
   const binTotal={};
@@ -194,8 +194,8 @@ const D=window.DATA, A=D.accounts, charts=[];
           return `{a|${nm}}\n{b|${n} 篇}`;
         },
         rich:{
-          a:{fontSize:narrow?10.5:12.5,fontWeight:700,color:'#ece5d8',lineHeight:narrow?15:19},
-          b:{fontSize:narrow?9.5:11,color:'#9a9389',lineHeight:narrow?13:16}
+          a:{fontSize:narrow?10.5:12.5,fontWeight:700,color:'#3d3a34',lineHeight:narrow?15:19},
+          b:{fontSize:narrow?9.5:11,color:'#8d867a',lineHeight:narrow?13:16}
         }
       },
       emphasis:{focus:'adjacency', lineStyle:{opacity:.62}},
@@ -240,7 +240,7 @@ const D=window.DATA, A=D.accounts, charts=[];
       {name:'头条（4,139 篇）',type:'bar',data:h,barWidth:18,itemStyle:{color:C.accent},
         label:{show:true,position:'top',fontSize:10,color:C.deep,formatter:p=>p.value>=4?p.value+'%':''}},
       {name:'次条及以后（529 篇）',type:'bar',data:sb,barWidth:18,itemStyle:{color:'#a89f8c'},
-        label:{show:true,position:'top',fontSize:10,color:'#a7a094',formatter:p=>p.value>=4?p.value+'%':''}}
+        label:{show:true,position:'top',fontSize:10,color:'#6f6a60',formatter:p=>p.value>=4?p.value+'%':''}}
     ],
     tooltip:Object.assign(baseOpt().tooltip,{trigger:'axis',axisPointer:{type:'shadow'},
       formatter:p=>{
@@ -267,7 +267,7 @@ const D=window.DATA, A=D.accounts, charts=[];
   const all=D.overallCurve.map((y,k)=>[k*100/(D.overallCurve.length-1),y]);
   all[all.length-1][1]=100;
   series.push({name:'全部 4,668 篇',type:'line',data:all,smooth:true,symbol:'none',
-    lineStyle:{width:2,color:'rgba(255,255,255,.32)',type:'dashed'},emphasis:{focus:'series'}});
+    lineStyle:{width:2,color:'#b9b2a3',type:'dashed'},emphasis:{focus:'series'}});
   const c=echarts.init(document.getElementById('lorenz'));
   c.setOption(Object.assign(baseOpt(),{
     grid:{left:62,right:190,top:34,bottom:54},
@@ -289,5 +289,6 @@ const D=window.DATA, A=D.accounts, charts=[];
 })();
 onResize(charts);
 </script>
+<script src="../assets/js/doodles.js?v=20261215"></script>
 </body>
 </html>

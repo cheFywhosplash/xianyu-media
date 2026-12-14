@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261214.css?v=1">
+<link rel="stylesheet" href="../assets/css/style-20261215.css?v=1">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -61,8 +61,8 @@
     <figure class="reveal">
       <div style="position:relative">
         <div id="map" class="chart tall"></div>
-        <div id="inset" style="position:absolute;right:6px;bottom:6px;width:124px;height:164px;border:1px solid rgba(255,255,255,.14);background:#121110"></div>
-        <div style="position:absolute;right:6px;bottom:172px;font-size:11px;color:#948d82;letter-spacing:.08em">南海诸岛</div>
+        <div id="inset" style="position:absolute;right:6px;bottom:6px;width:124px;height:164px;border:1px solid #d8d1c2;background:#fdf7e9"></div>
+        <div style="position:absolute;right:6px;bottom:172px;font-size:11px;color:#7b7469;letter-spacing:.08em">南海诸岛</div>
       </div>
       <figcaption><b>图 12｜样本的地理分布与篇均阅读。</b>颜色越深表示该省样本账号的篇均阅读越高。每省仅 1—5 个账号，只能作地理参照，不能据此推断省际差异。<br>底图：DataV.GeoAtlas 标准行政区划（含台湾省、南海诸岛及九段线），仅用于示意，不作为国界依据。</figcaption>
     </figure>
@@ -71,9 +71,9 @@
 
     <figure class="reveal figure-wide">
       <div id="tree" class="chart" style="height:clamp(540px,46vw,660px)"></div>
-      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;line-height:1;color:#948d82;letter-spacing:.04em;margin:10px 2px 0">
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;line-height:1;color:#7b7469;letter-spacing:.04em;margin:10px 2px 0">
         <span>篇均阅读 664</span>
-        <i style="display:block;width:120px;height:7px;background:linear-gradient(90deg,#1b1916,#3b3226,#7d6128,#b8873a,#e6b463,#f7d79a)"></i>
+        <i style="display:block;width:120px;height:7px;background:linear-gradient(90deg,#f4ede0,#ecd6a8,#f0b95c,#e08e2a,#c86b12,#9e4c0c)"></i>
         <span>26,347</span>
       </div>
       <figcaption><b>图 13｜把地图拆成块：19 个省、38 个账号。</b>矩形树图里每个小格是一个账号，格的面积等于它的推文数，颜色越深表示篇均阅读越高；图形每 4 秒在矩形树图与旭日图之间切换一次——同一份数据，换一种画法，内圈是省、外圈是号。浙江 5 个号 603 篇、重庆 4 个号 489 篇、江苏 4 个号 480 篇，三块合起来就占了样本的三分之一；但块的大小与颜色并不重合：最红安 133 篇、篇均 2,375，大潮网 120 篇、篇均 26,347。悬停可看每个账号的篇数与篇均。</figcaption>
@@ -133,7 +133,7 @@
 
     <p class="reveal">"活跃"有两种表现形式：一种体现在日历上，可以靠排期、转发；另一种是映射到读者心里的活跃，只能靠增强群众联系程度实现。县级融媒体真正稀缺的，从来不是产能，而是<span class="hl">因地制宜、走好走实网上群众路线的能力</span>。</p>
 
-    <p class="reveal" style="font-size:23px;line-height:2;color:#f3f0e7">否则，日更三千条，也只是在一个没有回声的房间里自言自语。</p>
+    <p class="reveal" style="font-size:23px;line-height:2;color:#17171a">否则，日更三千条，也只是在一个没有回声的房间里自言自语。</p>
   </div>
 </main>
 
@@ -161,9 +161,9 @@
 </footer>
 
 <script src="../assets/js/echarts.min.js"></script>
-<script src="../assets/js/data.js?v=20261204e"></script>
+<script src="../assets/js/data.js?v=20261215"></script>
 <script src="../assets/js/china.js"></script>
-<script src="../assets/js/common.js?v=20261214"></script>
+<script src="../assets/js/common.js?v=20261215"></script>
 <script>
 const D=window.DATA, A=D.accounts, charts=[];
 const IDX=A.slice().sort((a,b)=>b.index-a.index);
@@ -179,7 +179,7 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
     yAxis:{type:'category',inverse:true,data:list.map(a=>a.name),axisLine:{show:false},axisTick:{show:false},
       axisLabel:{fontSize:12,color:C.ink}},
     series:[{type:'bar',barWidth:14,
-      data:list.map(a=>({value:a.index,itemStyle:{color:a.index==null?'#2a2622':(a.index>55?C.deep:(a.index>35?'#d9b877':'#8b8272'))}})),
+      data:list.map(a=>({value:a.index,itemStyle:{color:a.index==null?'#fff':(a.index>55?C.deep:(a.index>35?'#d9b877':'#c9c2b3'))}})),
       label:{show:true,position:'right',fontSize:11,color:C.muted,
         formatter:p=>{const a=list[p.dataIndex];return a.index==null?'':'指数 '+a.index+'　阅读 '+fmt(a.mean);}}}],
     tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
@@ -204,9 +204,9 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
       axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
       axisLabel:{fontSize:11,color:C.muted,formatter:v=>v/1000+'k'}},
     series:[{type:'scatter',data:A.map(a=>({value:[a.index,a.mean,a.name],
-      itemStyle:{color:a.index<30?'rgba(192,57,43,.7)':'rgba(248,166,2,.7)',borderColor:'#0b0a09',borderWidth:1}})),
+      itemStyle:{color:a.index<30?'rgba(192,57,43,.7)':'rgba(248,166,2,.7)',borderColor:'#fff',borderWidth:1}})),
       symbolSize:10,
-      label:{show:true,position:'right',fontSize:10,color:'#a7a094',distance:6,
+      label:{show:true,position:'right',fontSize:10,color:'#6f6a60',distance:6,
         formatter:p=>['东胜发布','桐乡发布','云潮新闻','今日逊克','最红安','厚街发布','大潮网','寿光融媒'].includes(p.data.value[2])?p.data.value[2]:''},
       labelLayout:{hideOverlap:true},
       emphasis:{scale:1.5}}],
@@ -230,11 +230,11 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
   c.setOption(Object.assign(baseOpt(),{
     visualMap:{min:500,max:14000,left:10,bottom:8,calculable:false,orient:'vertical',
       itemWidth:11,itemHeight:96,itemGap:8,
-      inRange:{color:['#181613','#3b3226','#8a6a2c','#d9a24a','#f7d79a']},
+      inRange:{color:['#f6f1e6','#ecd6a8','#f8a602','#c86b12']},
       textStyle:{fontSize:11,color:C.muted},text:['篇均阅读高','低']},
     series:[{type:'map',map:'chinaMain',roam:false,layoutCenter:['50%','48%'],layoutSize:'118%',
-      itemStyle:{areaColor:'#1a1917',borderColor:'rgba(255,255,255,.13)',borderWidth:.9},
-      label:{show:true,fontSize:10,color:'#b3aa9c',
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#cbc3b2',borderWidth:.9},
+      label:{show:true,fontSize:10,color:'#5f5a51',
         formatter:p=>p.data?String(p.name).replace(/省|市|自治区|特别行政区|壮族|回族|维吾尔/g,''):''},
       emphasis:{label:{show:true,fontSize:11,color:'#17171a',fontWeight:'bold'},itemStyle:{areaColor:'#f8d48a'}},
       select:{disabled:true},
@@ -251,10 +251,10 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
   ins.setOption({
     animation:false,
     geo:{map:'china',silent:true,center:[113.5,12.5],zoom:4.2,
-      itemStyle:{areaColor:'#1a1917',borderColor:'rgba(255,255,255,.16)',borderWidth:.9},
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
       label:{show:false},emphasis:{disabled:true}},
     series:[{type:'map',map:'china',silent:true,center:[113.5,12.5],zoom:4.2,
-      itemStyle:{areaColor:'#1a1917',borderColor:'rgba(255,255,255,.16)',borderWidth:.9},
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
       data:[],emphasis:{disabled:true}}]
   });
   charts.push(ins);
@@ -276,7 +276,7 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
   };
   // 外层（省）用浅底色，保证省名可读；内层（账号）用满色的深浅表示篇均
   const pale=function(rgb){
-    const w=0.72, p=[16,15,14];
+    const w=0.62, p=[253,252,250];
     return 'rgb('+rgb.map(function(q,k){return Math.round(q+(p[k]-q)*w);}).join(',')+')';
   };
   const data=Object.keys(byProv).map(function(p){
@@ -287,8 +287,9 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
     return {name:p,value:n,mean:mean,accs:list.length,itemStyle:{color:pale(pc.rgb)},
       children:list.map(function(a){
         const ac=tone(a.mean);
+        const lu=0.299*ac.rgb[0]+0.587*ac.rgb[1]+0.114*ac.rgb[2];
         return {name:a.name,value:a.n,mean:a.mean,rate:a.rate,prov:p,
-          itemStyle:{color:ac.c},label:{color:ac.light?'#241f18':'#fffdf9'}};
+          itemStyle:{color:ac.c},label:{color:lu>142?'#3a3024':'#fffdf9'}};
       })};
   }).sort(function(x,y){return y.value-x.value;});
   const total=data.reduce(function(s,d){return s+d.value;},0);
@@ -308,16 +309,16 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
       formatter:function(p){return (p.data||{}).name||'';}},
     upperLabel:{show:true,height:narrow?15:21,fontSize:narrow?8.5:11.5,fontWeight:700,color:C.ink,
       formatter:function(p){const d=p.data||{};if(!d.accs)return d.name||'';return narrow?d.name:(d.name+'　'+d.accs+' 个号');}},
-    itemStyle:{borderColor:'#0b0a09',borderWidth:2,gapWidth:2},
+    itemStyle:{borderColor:'#f8efdc',borderWidth:2,gapWidth:2},
     levels:[
-      {itemStyle:{borderWidth:0,gapWidth:4,borderColor:'#0b0a09'}},
-      {itemStyle:{borderWidth:1,borderColor:'rgba(255,255,255,.16)',gapWidth:1},
+      {itemStyle:{borderWidth:0,gapWidth:4,borderColor:'#f8efdc'}},
+      {itemStyle:{borderWidth:1,borderColor:'rgba(250,242,226,.92)',gapWidth:1},
        label:{fontSize:narrow?9:10.5}}
     ],
     data:data,tooltip:Object.assign(baseOpt().tooltip,{formatter:tip})}]};
   const sunOpt={series:[{type:'sunburst',id:'prov-tree',radius:narrow?['24%','92%']:['20%','92%'],
     center:['50%','51%'],sort:null,nodeClick:undefined,animationDurationUpdate:900,universalTransition:true,
-    itemStyle:{borderWidth:1.2,borderColor:'rgba(255,255,255,.14)'},
+    itemStyle:{borderWidth:1.2,borderColor:'rgba(250,242,226,.9)'},
     label:{show:false},
     levels:[
       {},
@@ -344,5 +345,6 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
 
 onResize(charts);
 </script>
+<script src="../assets/js/doodles.js?v=20261215"></script>
 </body>
 </html>

@@ -47,13 +47,13 @@
       if (!m || m.length < 3) return false;
       r = +m[0]; g = +m[1]; b = +m[2];
     }
-    return (r - b) > 60 && r > 180;
+    return (r - b) > 55 && r > 140;
   }
 
   /* 描边色与光晕色：白字 → 淡白，黄字 → 淡黄 */
   var TONE = {
-    cool: { stroke: '255,255,255', glow: 'rgba(230,240,255,.78)' },
-    warm: { stroke: '255,214,120', glow: 'rgba(255,198,74,.70)' }
+    cool: { stroke: '38,30,20', glow: 'rgba(92,70,38,.34)' },
+    warm: { stroke: '150,88,18', glow: 'rgba(198,128,36,.46)' }
   };
 
   var groups = [];
@@ -178,15 +178,15 @@
   var titleG = build(h1, {
     glow: TITLE_GLOW,
     rows: [
-      { center: '发得多，', color: '#ffffff' },
-      { parts: [{ t: '是否等于', c: '#ffffff' }, { t: '有人看', c: '#f8a602' }, { t: '？', c: '#ffffff' }] }
+      { center: '发得多，', color: '#241e16' },
+      { parts: [{ t: '是否等于', c: '#241e16' }, { t: '有人看', c: '#b05c0d' }, { t: '？', c: '#241e16' }] }
     ]
   });
   var subG = build(sub, {
     glow: SUB_GLOW,
     rows: [
-      { center: '38 个县级融媒体微信公众号　·　4,668 篇推文', color: 'rgba(255,255,255,.72)' },
-      { center: '一次关于"活跃"的核对', color: 'rgba(255,255,255,.72)' }
+      { center: '38 个县级融媒体微信公众号　·　4,668 篇推文', color: 'rgba(50,41,28,.80)' },
+      { center: '一次关于"活跃"的核对', color: 'rgba(50,41,28,.80)' }
     ]
   });
 
