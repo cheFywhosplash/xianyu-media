@@ -144,7 +144,7 @@ a{color:inherit;text-decoration:none}
   border-radius:50%;padding:2px;
   background:rgba(255,252,242,.55);
   box-shadow:0 0 0 1px rgba(120,94,52,.20);
-  filter:sepia(.72) saturate(.42) contrast(.82) brightness(1.2);
+  filter:sepia(.78) saturate(.3) contrast(.72) brightness(1.42);
   opacity:.30;mix-blend-mode:multiply;
   will-change:transform;backface-visibility:hidden;
 }
