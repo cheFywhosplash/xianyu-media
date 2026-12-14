@@ -1,21 +1,23 @@
 /* ===== 县级融媒体·活跃的假象 ===== */
 :root{
   --accent:#f8a602;
-  --accent-deep:#d98600;
-  --red:#c0392b;
-  --ink:#17171a;
-  --ink-2:#3d3a34;
-  --muted:#7b7469;
-  --paper:#fdfcfa;
-  --line:#e7e2d7;
-  --dark:#12100e;
+  --accent-deep:#f0c47d;
+  --red:#e2685a;
+  --ink:#f3f0e7;
+  --ink-2:#cdc7bb;
+  --muted:#a29a8d;
+  --paper:#0b0a09;
+  --line:rgba(255,255,255,.10);
+  --surface:rgba(255,255,255,.042);
+  --surface-2:rgba(255,255,255,.07);
+  --dark:#080706;
   --max:min(1040px,64vw);
   --wide:1120px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;background:var(--paper)}
 body{
-  background:var(--paper);
+  background:transparent;
   color:var(--ink);
   font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","SimHei",sans-serif;
   font-size:16px;
@@ -38,9 +40,9 @@ a{color:inherit;text-decoration:none}
   position:fixed;top:0;left:0;right:0;z-index:80;
   display:flex;align-items:center;justify-content:space-between;
   padding:14px 38px;
-  background:rgba(253,252,250,.86);
-  backdrop-filter:saturate(180%) blur(10px);
-  border-bottom:1px solid rgba(231,226,215,.7);
+  background:rgba(10,9,8,.74);
+  backdrop-filter:saturate(160%) blur(14px);
+  border-bottom:1px solid rgba(255,255,255,.07);
 }
 .nav .brand{font-weight:800;letter-spacing:.04em;font-size:16px;color:var(--ink)}
 .nav .brand em{font-style:normal;color:var(--accent-deep)}
@@ -55,9 +57,9 @@ a{color:inherit;text-decoration:none}
   position:relative;height:100vh;min-height:min(660px,max(520px,100vh));
   display:flex;align-items:center;justify-content:center;text-align:center;
   background:
-    radial-gradient(900px 620px at 22% 18%, rgba(248,166,2,.20), transparent 62%),
-    radial-gradient(760px 520px at 82% 76%, rgba(120,86,40,.30), transparent 60%),
-    linear-gradient(160deg,#171310 0%,#0e0c0a 55%,#1a1512 100%);
+    radial-gradient(900px 620px at 22% 18%, rgba(248,166,2,.17), transparent 62%),
+    radial-gradient(760px 520px at 82% 76%, rgba(120,86,40,.24), transparent 60%),
+    linear-gradient(160deg,#131110 0%,#080706 55%,#141010 100%);
   color:#fff;overflow:hidden;
 }
 .cover::before{
@@ -160,8 +162,8 @@ p.lead{font-size:17px;line-height:1.75;color:var(--ink);font-weight:400}
   font-variant-numeric:tabular-nums;
 }
 .quote{
-  margin:52px 0;padding:26px 30px;background:#fff;
-  border-left:4px solid var(--ink);font-size:16px;line-height:1.75;color:var(--ink);font-weight:300;
+  margin:52px 0;padding:26px 30px;background:var(--surface);
+  border-left:3px solid var(--accent);font-size:16px;line-height:1.75;color:var(--ink);font-weight:300;
 }
 .quote small{display:block;margin-top:14px;font-size:13px;color:var(--muted);line-height:1.75;font-weight:400}
 
@@ -200,13 +202,13 @@ figcaption b{color:var(--ink);font-weight:700}
 /* ---------- 案例 ---------- */
 .cases{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:50px 0}
 .case{
-  background:#fff;border:1px solid var(--line);padding:26px 26px 22px;
+  background:var(--surface);border:1px solid var(--line);padding:26px 26px 22px;
   transition:.25s;
 }
-.case:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.07)}
+.case:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.55);border-color:rgba(248,166,2,.32)}
 .case .tag{font-size:12px;letter-spacing:.16em;color:var(--accent-deep);font-weight:700}
 .case h3{font-size:23px;line-height:1.5;margin:12px 0 10px;font-weight:800}
-.case p{font-size:15px;line-height:1.9;color:var(--muted);margin:0}
+.case p{font-size:15px;line-height:1.9;color:var(--ink-2);margin:0}
 .case .kv{display:flex;gap:22px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .case .kv div{font-size:12px;color:var(--muted)}
 .case .kv b{display:block;font-size:22px;color:var(--ink);font-weight:900;line-height:1.4}
@@ -214,7 +216,7 @@ figcaption b{color:var(--ink);font-weight:700}
 /* ---------- 表格 ---------- */
 table{width:100%;border-collapse:collapse;margin:40px 0;font-size:15px;line-height:1.8}
 th,td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:700;border-bottom:2px solid var(--ink)}
+th{font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:700;border-bottom:2px solid rgba(255,255,255,.3)}
 td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 
 /* ---------- 下一页 ---------- */
@@ -228,8 +230,8 @@ td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 
 /* ---------- 页脚 ---------- */
 footer{
-  border-top:1px solid var(--line);padding:54px 0 70px;
-  font-size:13px;line-height:2;color:var(--muted);background:#f7f5f0;
+  border-top:1px solid var(--line);padding:54px 0 26px;
+  font-size:13px;line-height:2;color:var(--muted);background:rgba(255,255,255,.022);
 }
 footer b{color:var(--ink)}
 footer .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:40px}
@@ -289,7 +291,7 @@ footer h4{font-size:13px;letter-spacing:.14em;color:var(--ink);margin-bottom:10p
   display:grid;grid-template-columns:158px 1fr 142px;align-items:center;
   margin:0 0 4px;font-size:12px;letter-spacing:.06em;color:var(--muted);
 }
-.sk-head span:nth-child(2){text-align:center;color:#a9a196}
+.sk-head span:nth-child(2){text-align:center;color:var(--muted)}
 .sk-head span:last-child{text-align:right}
 .sk-legend{
   display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;
@@ -324,4 +326,80 @@ footer h4{font-size:13px;letter-spacing:.14em;color:var(--ink);margin-bottom:10p
 .chart.rose{height:700px}
 @media (max-width:820px){
   .chart.rose{height:520px}
+}
+
+/* ===== 深色主题：极光底纹 ===== */
+::selection{background:rgba(248,166,2,.28);color:#fff}
+body::before{
+  content:"";position:fixed;inset:-20vmax;z-index:-3;pointer-events:none;
+  background:
+    radial-gradient(40% 22% at 16% 18%, rgba(250,206,128,.085), rgba(250,206,128,0) 72%),
+    radial-gradient(32% 16% at 74% 30%, rgba(232,184,102,.07), rgba(232,184,102,0) 74%),
+    radial-gradient(44% 20% at 44% 78%, rgba(255,218,156,.06), rgba(255,218,156,0) 76%),
+    radial-gradient(26% 14% at 88% 84%, rgba(212,166,92,.07), rgba(212,166,92,0) 74%);
+  filter:blur(80px) saturate(120%);
+  animation:aurora-drift 64s ease-in-out infinite alternate;
+}
+.aurora{
+  position:fixed;inset:0;width:100%;height:100%;z-index:-2;
+  pointer-events:none;opacity:.9;
+}
+.aurora .band{
+  transform-origin:50% 50%;
+  animation:band-drift 78s ease-in-out infinite alternate;
+  will-change:transform;
+}
+.aurora .band.b2{animation-duration:104s;animation-delay:-26s}
+.aurora .band.b3{animation-duration:132s;animation-delay:-60s}
+.aurora .veil{animation:band-fade 57s ease-in-out infinite}
+.aurora .veil.v2{animation-duration:73s;animation-delay:-19s}
+.aurora .veil.v3{animation-duration:91s;animation-delay:-47s}
+@keyframes band-fade{
+  0%{opacity:.22}
+  18%{opacity:.92}
+  40%{opacity:.4}
+  62%{opacity:1}
+  84%{opacity:.36}
+  100%{opacity:.22}
+}
+@keyframes band-drift{
+  0%{transform:translate3d(-2.2%,1.4%,0) scale(1.03)}
+  50%{transform:translate3d(1.4%,-1%,0) scale(1.07)}
+  100%{transform:translate3d(2.4%,2%,0) scale(1.02)}
+}
+@keyframes aurora-drift{
+  0%{transform:translate3d(-2%,-1%,0) scale(1.02) rotate(-1.2deg)}
+  50%{transform:translate3d(1.6%,1.4%,0) scale(1.08) rotate(.8deg)}
+  100%{transform:translate3d(-1%,2%,0) scale(1.04) rotate(-1.8deg)}
+}
+@media (prefers-reduced-motion:reduce){
+  body::before{animation:none}
+  .aurora .band,.aurora .veil{animation:none}
+}
+
+/* ===== 页脚：38 个账号徽章带（水平漂移 + 相互碰撞） ===== */
+.badge-band{
+  margin-top:44px;padding:18px 32px 26px;border-top:1px solid var(--line);
+}
+.badge-band .band-cap{
+  display:flex;align-items:center;gap:12px;margin-bottom:14px;
+  font-size:11px;letter-spacing:.22em;color:var(--muted);line-height:1;
+}
+.badge-band .band-cap i{flex:1;height:1px;background:linear-gradient(90deg,var(--line),rgba(255,255,255,0))}
+.badge-row{position:relative;overflow:hidden}
+.badge-row + .badge-row{margin-top:6px}
+.badge-pill{
+  position:absolute;left:0;top:0;border-radius:50%;overflow:hidden;
+  background:#141210;
+  border:1px solid rgba(247,200,126,.28);
+  box-shadow:0 3px 10px rgba(0,0,0,.55);
+  filter:saturate(.8) brightness(.94);
+  will-change:transform;backface-visibility:hidden;
+  transition:filter .25s,border-color .25s;
+}
+.badge-pill:hover{filter:none;border-color:rgba(247,200,126,.7);z-index:9}
+.badge-pill img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+@media (max-width:820px){
+  .badge-band{margin-top:34px}
+  .badge-band .band-cap{font-size:10px;letter-spacing:.16em;margin-bottom:10px}
 }
