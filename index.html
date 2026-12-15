@@ -103,22 +103,44 @@
 const D = window.DATA, A = D.accounts;
 const charts = [];
 
-// 1. 两端条形
+// 1. 两端——极坐标柱状（右上象限＝篇均最高 6 个号，左下象限＝篇均最低 6 个号）
 (function(){
   const s = A.slice().sort((a,b)=>a.mean-b.mean);
-  const pick = s.slice(0,6).concat(s.slice(-6));
-  const el = document.getElementById('c1');
-  const c = echarts.init(el);
-  c.setOption(Object.assign(baseOpt(), {
-    grid:{left:78,right:78,top:16,bottom:8},
-    xAxis:{type:'value',show:false},
-    yAxis:{type:'category',data:pick.map(d=>d.name),axisLine:{show:false},axisTick:{show:false},
-      axisLabel:{fontSize:12,color:C.muted}},
-    series:[{
-      type:'bar',data:pick.map((d,i)=>({value:d.mean,itemStyle:{color:i<6?'#c9c2b3':C.accent}})),
-      barWidth:12,
-      label:{show:true,position:'right',formatter:p=>fmt(p.value),fontSize:11,color:C.muted}
-    }]
+  const high = s.slice(-6).slice().reverse();   // 篇均最高 6 个（从高到低）
+  const low = s.slice(0,6).slice().reverse();   // 篇均最低 6 个（从高到低）
+  const c = echarts.init(document.getElementById('c1'));
+  const o = baseOpt();
+  o.tooltip.formatter = p => '<b>' + p.name + '</b><br>' +
+    ((A.find(d=>d.name===p.name)||{}).prov || '') + ' · 篇均阅读 ' + fmtFull(p.value);
+  const narrow = innerWidth < 820;
+  const ax = {
+    axisLine:{show:false},axisTick:{show:false},splitLine:{show:false},
+    axisLabel:{fontSize:narrow?9:11,color:C.muted,margin:narrow?1:7}
+  };
+  const rad = narrow ? '66%' : '74%';
+  c.setOption(Object.assign(o, {
+    polar:[
+      {center:['50%','50%'],radius:rad},
+      {center:['50%','50%'],radius:rad}
+    ],
+    angleAxis:[
+      Object.assign({type:'category',polarIndex:0,startAngle:90,endAngle:0,
+        data:high.map(d=>d.name),z:1}, ax),
+      Object.assign({type:'category',polarIndex:1,startAngle:-90,endAngle:-180,
+        data:low.map(d=>d.name),z:1}, ax)
+    ],
+    radiusAxis:[
+      {polarIndex:0,show:false},
+      {polarIndex:1,show:false}
+    ],
+    series:[
+      {type:'bar',polarIndex:0,coordinateSystem:'polar',
+        data:high.map(d=>({value:d.mean,name:d.name})),barWidth:'72%',
+        itemStyle:{color:C.accent,borderColor:'#fdf7e9',borderWidth:1}},
+      {type:'bar',polarIndex:1,coordinateSystem:'polar',
+        data:low.map(d=>({value:d.mean,name:d.name})),barWidth:'72%',
+        itemStyle:{color:'#b8ae9c',borderColor:'#fdf7e9',borderWidth:1}}
+    ]
   }));
   charts.push(c);
 })();
