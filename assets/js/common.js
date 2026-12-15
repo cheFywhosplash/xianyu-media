@@ -404,8 +404,8 @@
         for (pass = 0; pass < 3; pass++) {
           for (i = 0; i < bs.length - 1; i++) {
             var a = bs[i], c = bs[i + 1];
-            // 悬停放大时，按实际大小算间距，邻居会被顺势挤开
-            var need = s * (a.sc + c.sc) * 0.5 + gapMin;
+            // 间距恒定按原始尺寸算：悬停放大时不去推挤旁边的徽章
+            var need = s + gapMin;
             var dx = c.x - a.x;
             if (dx < need) {
               var push = (need - dx) / 2 + 0.01;
@@ -427,8 +427,8 @@
           if (d.v < -22) d.v = -22;
           if (Math.abs(d.v) < 6) d.v = (d.v < 0 ? -1 : 1) * (6 + Math.random() * 2);
 
-          // 悬停：被指到的一枚放大，其余略缩，用欠阻尼弹簧做出 Q 弹过冲
-          var tgt = !hoverEl ? 1 : (d.el === hoverEl ? 1.36 : 0.84);
+          // 悬停：只有被指到的一枚放大，其余保持原样不动；欠阻尼弹簧做出 Q 弹过冲
+          var tgt = (hoverEl && d.el === hoverEl) ? 1.36 : 1;
           d.sv += ((tgt - d.sc) * 150 - d.sv * 10) * dt;
           d.sc += d.sv * dt;
         }
