@@ -170,19 +170,38 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
   charts.push(c);
 })();
 
-// 直方
+// 直方：虚线柱状（渐变辉光柱 + pictorialBar 重复短块拼成虚线柱）
 (function(){
-  const c=echarts.init(document.getElementById('hist'));
+  const host=document.getElementById('hist');
+  const c=echarts.init(host);
+  const cw=host.clientWidth||innerWidth;
+  const tight=cw<560, tiny=cw<420;   // 窄图：标签斜排；更窄：虚线柱变细，避免相邻柱子粘成横带
+  const hs=D.hist.map(d=>d.n);
+  const low=i=>i<2;
+  const g=(a,b)=>new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:a},{offset:1,color:b}]);
+  const dash=i=>low(i)?g('#e0654f','#a83226'):g('#f3bd66','#dd8a0c');
+  const halo=i=>low(i)?g('rgba(178,58,44,.22)','rgba(178,58,44,0)'):g('rgba(221,138,12,.24)','rgba(221,138,12,0)');
   c.setOption(Object.assign(baseOpt(),{
-    grid:{left:56,right:30,top:30,bottom:50},
+    grid:{left:tiny?42:56,right:tiny?16:30,top:34,bottom:tight?68:50},
+    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
+      const d=D.hist[p.dataIndex];
+      return `<b>篇均阅读 ${d.label}</b><br>${d.n} 个账号 · 占 ${(d.n/A.length*100).toFixed(1)}%`;
+    }}),
     xAxis:{type:'category',data:D.hist.map(d=>d.label),axisTick:{show:false},
-      axisLine:{lineStyle:{color:C.line}},axisLabel:{fontSize:11,color:C.muted,interval:0,rotate:0}},
+      axisLine:{lineStyle:{color:C.line}},
+      axisLabel:{fontSize:tight?9.5:11,color:C.muted,interval:0,rotate:tight?40:0,margin:tight?10:8}},
     yAxis:{type:'value',name:'账号数',nameTextStyle:{fontSize:11,color:C.muted},
       axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
-      axisLabel:{fontSize:11,color:C.muted}},
-    series:[{type:'bar',data:D.hist.map(d=>d.n),barWidth:'56%',
-      itemStyle:{color:(p)=>p.dataIndex===0||p.dataIndex===1?'#c0392b':'#e0b26a'},
-      label:{show:true,position:'top',fontSize:11,color:C.muted}}]
+      axisLabel:{fontSize:tiny?10:11,color:C.muted}},
+    series:[
+      {type:'bar',silent:true,z:-1,barWidth:tiny?13:24,
+        data:hs.map((v,i)=>({value:v,itemStyle:{color:halo(i)}}))},
+      {type:'pictorialBar',symbol:'rect',symbolRepeat:true,symbolClip:true,
+        symbolSize:[tiny?10:20,tiny?6:7],symbolMargin:tiny?3:4,
+        data:hs.map((v,i)=>({value:v,itemStyle:{color:dash(i)}})),
+        label:{show:true,position:'top',distance:9,fontSize:11,fontWeight:700,
+          formatter:p=>p.value,color:C.muted}}
+    ]
   }));
   charts.push(c);
 })();
