@@ -575,3 +575,10 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .drill-crumb .hint{flex-basis:100%;margin-left:0;font-size:10px}
   .drill-back{padding:5px 8px;font-size:11px}
 }
+
+/* ---------- 自定义光标：红笔批注（草稿纸主题） ---------- */
+@media (pointer:fine){
+  html{cursor:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%20viewBox=%270%200%2032%2032%27%3E%3Cg%20transform=%27translate(3%203)%20rotate(-45)%27%3E%3Cpath%20d=%27M0%200L-2%205.5L2%205.5Z%27%20fill=%27%23241e16%27/%3E%3Cpath%20d=%27M-2%205.5L-3%208.5L3%208.5L2%205.5Z%27%20fill=%27%23dd8a0c%27%20fill-opacity=%27.75%27/%3E%3Crect%20x=%27-3%27%20y=%278.5%27%20width=%276%27%20height=%2722%27%20rx=%271%27%20fill=%27%23b23a2c%27%20stroke=%27%23241e16%27%20stroke-width=%27.7%27/%3E%3Crect%20x=%27-1.9%27%20y=%2710%27%20width=%271%27%20height=%2716%27%20fill=%27%23fdf7e9%27%20fill-opacity=%27.4%27/%3E%3C/g%3E%3C/svg%3E") 3 3,auto}
+  a,button,[onclick],summary,label,.nav .menu-btn,.drill-crumb .lv,.drill-back{cursor:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2732%27%20height=%2732%27%20viewBox=%270%200%2032%2032%27%3E%3Cg%20transform=%27translate(9%209)%20rotate(-45)%27%3E%3Cpath%20d=%27M0%20-4.5V-10.5M-2%20-3.3L-4%20-7M2%20-3.3L4%20-7%27%20fill=%27none%27%20stroke=%27%23b23a2c%27%20stroke-width=%271.5%27%20stroke-linecap=%27round%27/%3E%3Cpath%20d=%27M0%200L-2%205.5L2%205.5Z%27%20fill=%27%23241e16%27/%3E%3Cpath%20d=%27M-2%205.5L-3%208.5L3%208.5L2%205.5Z%27%20fill=%27%23dd8a0c%27%20fill-opacity=%27.75%27/%3E%3Crect%20x=%27-3%27%20y=%278.5%27%20width=%276%27%20height=%2720%27%20rx=%271%27%20fill=%27%23b23a2c%27%20stroke=%27%23241e16%27%20stroke-width=%27.7%27/%3E%3Crect%20x=%27-1.9%27%20y=%2710%27%20width=%271%27%20height=%2714%27%20fill=%27%23fdf7e9%27%20fill-opacity=%27.4%27/%3E%3C/g%3E%3C/svg%3E") 9 9,pointer}
+  p,h1,h2,h3,h4,h5,h6,li,dd,dt,blockquote,figcaption,td,th,.quote,.kicker,.byline{cursor:text}
+}
