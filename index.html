@@ -72,10 +72,6 @@
         <div id="c3" class="chart"></div>
         <figcaption><b>内容类型构成。</b>时政类占比最高，但篇均阅读最低。</figcaption>
       </figure>
-      <figure>
-        <div id="c4" class="chart"></div>
-        <figcaption><b>发布强度与阅读。</b>点越靠右表示发得越密，越靠上表示越多人看，两者并不呈正比。</figcaption>
-      </figure>
     </div>
 
     <div class="quote reveal">
@@ -280,24 +276,6 @@ const charts = [];
     series:[{type:'bar',data:t.map(d=>d.share).reverse(),barWidth:12,
       itemStyle:{color:(p)=>p.dataIndex===6?C.red:'#b9b0a0'},
       label:{show:true,position:'right',formatter:p=>p.value+'%',fontSize:11,color:C.muted}}]
-  }));
-  charts.push(c);
-})();
-
-// 4. 散点
-(function(){
-  const c = echarts.init(document.getElementById('c4'));
-  c.setOption(Object.assign(baseOpt(), {
-    grid:{left:52,right:22,top:20,bottom:36},
-    xAxis:{type:'value',name:'日均发文（条）',nameLocation:'middle',nameGap:26,nameTextStyle:{fontSize:11,color:C.muted},
-      axisLine:{lineStyle:{color:C.line}},axisTick:{show:false},splitLine:{show:false},
-      axisLabel:{fontSize:11,color:C.muted}},
-    yAxis:{type:'value',name:'篇均阅读',nameTextStyle:{fontSize:11,color:C.muted},
-      axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
-      axisLabel:{fontSize:11,color:C.muted,formatter:v=>v/1000+'k'}},
-    series:[{type:'scatter',data:A.map(d=>[d.rate,d.mean,d.name]),
-      symbolSize:8,itemStyle:{color:'rgba(248,166,2,.55)',borderColor:C.deep,borderWidth:.5},
-      emphasis:{itemStyle:{color:C.red}}}]
   }));
   charts.push(c);
 })();
