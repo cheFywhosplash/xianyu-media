@@ -111,7 +111,9 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
       axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
       axisLabel:{fontSize:11,color:C.muted,formatter:v=>v/1000+'k'},max:28000},
     series:[{
-      type:'scatter',
+      type:'effectScatter',
+      showEffectOn:'render',
+      rippleEffect:{brushType:'stroke',scale:innerWidth<820?1.7:2.1,period:4.6,number:3},
       data:A.map(d=>({value:[d.rate,d.mean,d.name,d.total,d.median],
         itemStyle:{color:d.rate>mx&&d.mean<my?'rgba(192,57,43,.80)':'rgba(248,166,2,.72)',
           borderColor:d.rate>mx&&d.mean<my?C.red:C.deep,borderWidth:.8}})),
