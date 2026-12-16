@@ -458,3 +458,15 @@
     addEventListener('pagehide', hideTip);
   })();
 })();
+
+/* 光标拖曳态：按住鼠标时切为握笔书写 / 选区高亮样式（仅样式，不拦截任何默认行为） */
+(function(){
+  var root = document.documentElement, on = false;
+  function set(v){ if (v === on) return; on = v; root.classList.toggle('cur-drag', v); }
+  addEventListener('pointerdown', function(e){ if ((e.button === 0 || e.button === undefined) && e.pointerType !== 'touch') set(true); }, true);
+  addEventListener('pointerup', function(){ set(false); }, true);
+  addEventListener('pointercancel', function(){ set(false); }, true);
+  addEventListener('pointerout', function(e){ if (!e.relatedTarget && !e.toElement) set(false); }, true);
+  addEventListener('blur', function(){ set(false); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) set(false); });
+})();
