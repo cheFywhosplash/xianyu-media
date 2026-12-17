@@ -82,24 +82,32 @@
     ['#93a5e3', '#3c4f9e'], ['#e8a37c', '#a8552a']
   ];
 
-  /* ---------- 糖葫芦场景（三轮车 + 两串糖葫芦） ---------- */
+  /* ---------- 糖葫芦场景：三轮车，两根挂着头像的糖葫芦插在车上的红筒里 ---------- */
+  var HH_YS = [57, 79, 101, 123];              /* 四颗头像球的纵向位置（viewBox 640×300） */
+  var HH_XS = [[200, 202, 204, 206], [244, 242, 240, 238]];  /* 左串、右串略呈 V 形插进筒里 */
+  var HH_BB = { x: 146, y: 38, w: 152, h: 126, fx: 222, fy: 101 }; /* 镜头推近的对焦框与中心 */
+
   function triSvg() {
-    var cx = 222, cy = 116;
-    var angles = [-62, -46, -31, -16, 0, 14, 29, 44, 59];
-    var lens = [76, 84, 90, 86, 96, 88, 92, 85, 75];
-    var sticks = '', balls = '';
-    for (var i = 0; i < angles.length; i++) {
-      var rad = angles[i] * Math.PI / 180, ux = Math.sin(rad), uy = -Math.cos(rad), len = lens[i];
-      sticks += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + ux * len).toFixed(1) + '" y2="' + (cy + uy * len).toFixed(1) + '" stroke="#8a5a2b" stroke-width="3.4" stroke-linecap="round"/>';
+    var cx = 222, cy = 131;
+    var fan = [-66, -52, -38, 38, 52, 66];
+    var lens = [62, 72, 78, 78, 72, 62];
+    var deco = '';
+    for (var i = 0; i < fan.length; i++) {
+      var rad = fan[i] * Math.PI / 180, ux = Math.sin(rad), uy = -Math.cos(rad), len = lens[i];
+      deco += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + ux * len).toFixed(1) + '" y2="' + (cy + uy * len).toFixed(1) + '" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>';
       for (var j = 0; j < 3; j++) {
-        var f = 0.46 + j * 0.23;
+        var f = 0.52 + j * 0.21;
         var x = cx + ux * len * f, y = cy + uy * len * f;
-        var r = j === 2 ? 7.4 : 8.6;
-        var fill = (i + j) % 3 === 0 ? '#c0392b' : ((i + j) % 3 === 1 ? '#e2622c' : '#ef9d34');
-        balls += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + fill + '" stroke="#241e16" stroke-width="2"/>' +
+        var r = j === 2 ? 6.4 : 7.4;
+        var fill = (i + j) % 2 ? '#d94b2e' : '#ee8a2c';
+        deco += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + fill + '" stroke="#241e16" stroke-width="2"/>' +
           '<ellipse cx="' + (x - r * 0.28).toFixed(1) + '" cy="' + (y - r * 0.32).toFixed(1) + '" rx="' + (r * 0.26).toFixed(1) + '" ry="' + (r * 0.17).toFixed(1) + '" fill="rgba(255,255,255,.55)" transform="rotate(-28 ' + (x - r * 0.28).toFixed(1) + ' ' + (y - r * 0.32).toFixed(1) + ')"/>';
       }
     }
+    /* 两根主角竹签：从筒口向上略分开，头像球由 HTML 叠在签上 */
+    var sticks =
+      '<line x1="198" y1="46" x2="208" y2="148" stroke="#8a5a2b" stroke-width="3.8" stroke-linecap="round"/>' +
+      '<line x1="246" y1="46" x2="236" y2="148" stroke="#8a5a2b" stroke-width="3.8" stroke-linecap="round"/>';
     return '<svg class="tri-svg" viewBox="0 0 640 300" aria-hidden="true">' +
       '<ellipse cx="336" cy="304" rx="236" ry="7" fill="rgba(70,50,25,.10)"/>' +
       '<path d="M44 304H608" stroke="#c3b49b" stroke-width="3" stroke-linecap="round" fill="none"/>' +
@@ -139,29 +147,32 @@
       '<path d="M104 172H332M104 188H332M104 204H332" stroke="rgba(92,62,28,.30)" stroke-width="2"/>' +
       '<path d="M144 158V222M180 158V222M216 158V222M252 158V222M288 158V222M324 158V222" stroke="rgba(92,62,28,.24)" stroke-width="2"/>' +
       '<rect x="104" y="156" width="228" height="13" rx="6" fill="#cf9a58" stroke="#241e16" stroke-width="4"/>' +
-      /* 糖葫芦架子：绿底盘 + 立杆 + 红插筒 + 扇形签子 */
-      '<ellipse cx="222" cy="153" rx="44" ry="8.5" fill="#6f9a7a" stroke="#241e16" stroke-width="4"/>' +
-      '<rect x="218" y="120" width="8" height="34" fill="#9aa8b0" stroke="#241e16" stroke-width="3"/>' +
-      '<path d="M205 150L208 122Q209 112 222 110Q235 112 236 122L239 150Q222 160 205 150Z" fill="#b23a2c" stroke="#241e16" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M212 138Q214 121 222 119" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="3" stroke-linecap="round"/>' +
-      sticks + balls +
+      /* 绿垫 + 后排装饰糖葫芦 + 红插筒 */
+      '<ellipse cx="222" cy="153" rx="42" ry="7" fill="#6f9a7a" stroke="#241e16" stroke-width="3.6"/>' +
+      '<g class="tri-deco">' + deco + '</g>' + sticks +
+      '<path d="M188 131Q192 154 222 155Q252 154 256 131Z" fill="#b23a2c" stroke="#241e16" stroke-width="4" stroke-linejoin="round"/>' +
+      '<ellipse cx="222" cy="131" rx="34" ry="8" fill="#8f2d22" stroke="#241e16" stroke-width="4"/>' +
+      '<path d="M200 147Q204 138 214 133" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="3" stroke-linecap="round"/>' +
     '</svg>';
   }
 
-  function skewCol(side, list) {
-    var rows = list.map(function (a) {
-      return '<div class="skrow"><span class="sk-nm">' + esc(a.name) + '</span>' +
-        '<button class="haw" type="button" data-acc="' + esc(a.name) + '" aria-label="查看 ' + esc(a.name) + ' 的数据">' +
-        '<span class="haw-in"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span></button></div>';
-    }).join('');
-    return '<div class="sk-col ' + side + '"><span class="sk-stick" aria-hidden="true"></span><div class="sk-rows">' + rows + '</div></div>';
-  }
-
   function hhHTML() {
-    var list = Q.hh.accounts;
+    var list = Q.hh.accounts, avs = '';
+    for (var s = 0; s < 2; s++) {
+      for (var i = 0; i < 4; i++) {
+        var a = list[s * 4 + i];
+        var x = HH_XS[s][i], y = HH_YS[i];
+        avs += '<button class="haw ' + (s ? 'r' : 'l') + '" type="button" data-acc="' + esc(a.name) + '" aria-label="查看 ' + esc(a.name) + ' 的数据" ' +
+          'style="left:' + (x / 640 * 100).toFixed(3) + '%;top:' + (y / 300 * 100).toFixed(3) + '%">' +
+          '<span class="haw-in"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span>' +
+          '<span class="sk-nm">' + esc(a.name) + '</span></button>';
+      }
+    }
     return '<div class="qscene sc-hh">' +
-      '<div class="tri-wrap">' + triSvg() + '</div>' +
-      '<div class="skew-wrap">' + skewCol('left', list.slice(0, 4)) + skewCol('right', list.slice(4)) + '</div>' +
+      '<div class="hh-stage"><div class="hh-cam">' +
+        '<div class="hh-svg">' + triSvg() + '</div>' +
+        '<div class="hh-avs">' + avs + '</div>' +
+      '</div></div>' +
     '</div>';
   }
 
@@ -340,6 +351,31 @@
     });
   }
 
+  /* 三轮车镜头：先按台面大小等比铺好 640×300 的舞台，再推近对焦框 */
+  function layoutHh(instant) {
+    var sc = scenesEl.querySelector('.sc-hh'); if (!sc) return;
+    var cam = sc.querySelector('.hh-cam'); if (!cam) return;
+    var stW = sc.clientWidth, stH = sc.clientHeight;
+    if (!stW || !stH) return;
+    var k = Math.min(stW / 640, stH / 300);
+    if (instant) cam.style.transition = 'none';
+    cam.style.width = (640 * k).toFixed(2) + 'px';
+    cam.style.height = (300 * k).toFixed(2) + 'px';
+    cam.style.setProperty('--u', k.toFixed(3) + 'px');
+    if (sc.classList.contains('is-zoom')) {
+      var s = Math.min(stW * 0.92 / (HH_BB.w * k), stH * 0.9 / (HH_BB.h * k));
+      s = Math.max(1.5, Math.min(4.0, s));
+      var tx = stW / 2 - HH_BB.fx * k * s, ty = stH / 2 - HH_BB.fy * k * s;
+      cam.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+    } else {
+      cam.style.transform = 'translate(0,0) scale(1)';
+    }
+    if (instant) {
+      void cam.offsetWidth;
+      cam.style.transition = '';
+    }
+  }
+
   var CAPS = {
     hh: ['高发高效 · 三轮车上的糖葫芦', '高发高效 · 三轮车'],
     hh2: ['高发高效 · 两根糖葫芦，串起 8 个号', '高发高效 · 两串糖葫芦'],
@@ -359,19 +395,19 @@
     setCap(id);
     scenesEl.innerHTML = sceneHTML(id);
     if (id === 'hh') {
+      layoutHh(true);
       var sc = scenesEl.querySelector('.sc-hh');
       if (reduce) {
-        sc.classList.add('is-detail');
+        sc.classList.add('is-zoom');
+        layoutHh(true);
         setCap('hh2');
       } else {
         timers.push(setTimeout(function () {
           var el = scenesEl.querySelector('.sc-hh');
           if (!el) return;
           el.classList.add('is-zoom');
-          timers.push(setTimeout(function () {
-            el.classList.add('is-detail');
-            setCap('hh2');
-          }, 960));
+          layoutHh();
+          timers.push(setTimeout(function () { setCap('hh2'); }, 760));
         }, 1350));
       }
     }
@@ -448,6 +484,7 @@
     lastResize = setTimeout(function () {
       var changed = syncTight();
       if (state.q === 'hl') layoutHands();
+      else if (state.q === 'hh') layoutHh(true);
       else if (state.q === 'lh' && changed) { showScene('lh'); markPicked(state.acc); }
     }, 160);
   }
