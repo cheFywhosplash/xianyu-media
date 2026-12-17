@@ -240,6 +240,76 @@
     addEventListener('resize', () => list.forEach((c) => c && c.resize()));
   };
 
+  // ---- 图表入场：全部图表滚入视口才首次绘制，统一 900ms / cubicOut / 逐项错峰划入 ----
+  (function () {
+    var ec = window.echarts;
+    if (!ec || typeof ec.init !== 'function' || ec.__xEnter) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var rawInit = ec.init;
+    var ANIM = {
+      animation: true,
+      animationDuration: 900,
+      animationEasing: 'cubicOut',
+      animationDelay: function (idx) { return Math.min(idx * 26, 470); }
+    };
+    var io = (!reduce && 'IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var node = e.target;
+        io.unobserve(node);
+        var fn = node.__xEnterFlush;
+        node.__xEnterFlush = null;
+        if (fn) fn();
+      });
+    }, { threshold: 0.22, rootMargin: '0px 0px -6% 0px' }) : null;
+
+    ec.init = function (dom) {
+      var inst = rawInit.apply(ec, arguments);
+      var node = (typeof dom === 'string') ? document.getElementById(dom) : dom;
+      var rawSet = inst.setOption;
+      var queue = [];
+      var live = false;
+
+      function paintFirst(args) {
+        var first = args[0];
+        if (first && typeof first === 'object' && !Array.isArray(first)) {
+          var copy = {};
+          for (var k in first) copy[k] = first[k];
+          if (reduce) {
+            copy.animation = false;
+          } else {
+            for (var a in ANIM) copy[a] = ANIM[a];
+          }
+          args = Array.prototype.slice.call(args);
+          args[0] = copy;
+        }
+        return rawSet.apply(inst, args);
+      }
+
+      function flush() {
+        if (live) return;
+        live = true;
+        for (var i = 0; i < queue.length; i++) {
+          if (i === 0) paintFirst(queue[i]);
+          else rawSet.apply(inst, queue[i]);
+        }
+        queue = null;
+      }
+
+      inst.setOption = function () {
+        var args = Array.prototype.slice.call(arguments);
+        if (!live) { queue.push(args); return; }
+        return rawSet.apply(inst, args);
+      };
+
+      if (!io || !node) { flush(); return inst; }
+      node.__xEnterFlush = flush;
+      io.observe(node);
+      return inst;
+    };
+    ec.__xEnter = true;
+  })();
+
   // ---- 页脚：38 个账号徽章（水平缓慢漂移 + 相互碰撞 + 悬停说明） ----
   (function () {
     var SELF = document.currentScript ? document.currentScript.src : '';
