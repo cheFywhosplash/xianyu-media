@@ -540,3 +540,98 @@
   addEventListener('blur', function(){ set(false); });
   document.addEventListener('visibilitychange', function(){ if (document.hidden) set(false); });
 })();
+
+/* 右侧竖状阅读进度：全篇 5 页连成一条，翻页点可点击跳转，厚街发布 logo 随滚动移动并旋转 */
+(function(){
+  if (document.querySelector('.vpit')) return;
+  var SELF = document.currentScript ? document.currentScript.src : '';
+  var BASE = SELF.replace(/assets\/js\/common\.js.*$/, '');
+  var N = 5;
+  // i=0 为进度起点；i=1..4 是第 i 页的起点（也是上一页的翻页点）；i=5 为尾声
+  var TICKS = [
+    null,
+    { file: 'one/index.html', tip: '第一章 · “虚火”' },
+    { file: 'two/index.html', tip: '第二章 · “同质”' },
+    { file: 'three/index.html', tip: '第三章 · “错位”' },
+    { file: 'four/index.html', tip: '第四章 · “回声”' },
+    { file: 'four/index.html#method', tip: '尾声 · 方法、口径与局限' }
+  ];
+  var path = location.pathname.replace(/\\/g, '/');
+  var idx = 0;
+  if (/\/one\/index\.html$/.test(path)) idx = 1;
+  else if (/\/two\/index\.html$/.test(path)) idx = 2;
+  else if (/\/three\/index\.html$/.test(path)) idx = 3;
+  else if (/\/four\/index\.html$/.test(path)) idx = 4;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var aside = document.createElement('aside');
+  aside.className = 'vpit';
+  aside.setAttribute('aria-label', '全篇阅读进度');
+  var html = '<div class="vpit-in">' +
+    '<span class="vpit-track" aria-hidden="true"></span>' +
+    '<span class="vpit-base" aria-hidden="true"></span>' +
+    '<span class="vpit-done" aria-hidden="true"></span>';
+  for (var i = 1; i <= N; i++) {
+    var tk = TICKS[i];
+    var at = i / N;
+    html += '<a class="vpit-tick' + (i === idx ? ' is-here' : '') + '" href="' + BASE + tk.file + '"' +
+      ' style="top:' + (at * 100).toFixed(1) + '%" data-at="' + at + '"' +
+      ' data-tip="' + tk.tip + '" aria-label="前往 ' + tk.tip + '"></a>';
+  }
+  html += '<div class="vpit-run" aria-hidden="true"><span class="vpit-badge">' +
+    '<img src="' + BASE + 'assets/avatars/av19.jpg" alt="" draggable="false"></span></div>' +
+    '</div>';
+  aside.innerHTML = html;
+  document.body.appendChild(aside);
+
+  var done = aside.querySelector('.vpit-done');
+  var run = aside.querySelector('.vpit-run');
+  var logo = aside.querySelector('.vpit-badge img');
+  var ticks = Array.prototype.slice.call(aside.querySelectorAll('.vpit-tick'));
+  var cur = null, target = 0, raf = 0, inited = false;
+
+  function calc() {
+    var h = document.documentElement;
+    var max = Math.max(1, h.scrollHeight - h.clientHeight);
+    var y = window.pageYOffset || h.scrollTop || 0;
+    var local = Math.min(1, Math.max(0, y / max));
+    return (idx + local) / N;
+  }
+  function paint(p) {
+    p = Math.min(1, Math.max(0, p));
+    run.style.top = (p * 100).toFixed(3) + '%';
+    var cut = 'inset(0 0 ' + ((1 - p) * 100).toFixed(3) + '% 0)';
+    done.style.clipPath = cut;
+    done.style.webkitClipPath = cut;
+    logo.style.transform = 'rotate(' + (p * 720).toFixed(2) + 'deg)';
+    for (var k = 0; k < ticks.length; k++) {
+      var a = parseFloat(ticks[k].getAttribute('data-at'));
+      ticks[k].classList.toggle('past', p >= a - 0.0008);
+    }
+  }
+  function tick() {
+    raf = 0;
+    if (!inited) { inited = true; cur = target; paint(cur); return; }
+    if (reduce) { cur = target; paint(cur); return; }
+    cur += (target - cur) * 0.16;
+    if (Math.abs(target - cur) > 0.0004) {
+      paint(cur);
+      raf = requestAnimationFrame(tick);
+    } else {
+      cur = target;
+      paint(cur);
+    }
+  }
+  function schedule() {
+    target = calc();
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  addEventListener('load', schedule);
+  addEventListener('pageshow', schedule);
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(schedule).observe(document.body); } catch (e) {}
+  }
+  schedule();
+})();
