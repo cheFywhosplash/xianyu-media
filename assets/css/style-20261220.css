@@ -242,19 +242,56 @@ figcaption b{color:var(--ink);font-weight:700}
 @media (min-width:1240px){
   .wrap .figure-wide{margin-left:-120px;margin-right:-120px}
 }
-/* ---------- 案例 ---------- */
-.cases{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:50px 0}
-.case{
-  background:rgba(253,247,233,.58);border:1px solid var(--line-2);padding:26px 26px 22px;
-  transition:.25s;box-shadow:0 10px 24px rgba(96,70,30,.05);
+/* ---------- 案例：四张可翻面的牌 ---------- */
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:50px 0;align-items:stretch}
+.flip{
+  position:relative;perspective:1800px;outline:none;
+  transition:transform .28s ease;
 }
-.case:hover{transform:translateY(-3px);box-shadow:0 18px 34px rgba(96,70,30,.13);border-color:rgba(168,99,10,.42)}
-.case .tag{font-size:12px;letter-spacing:.16em;color:var(--accent-deep);font-weight:700}
-.case h3{font-size:23px;line-height:1.5;margin:12px 0 10px;font-weight:800}
-.case p{font-size:15px;line-height:1.9;color:var(--ink-2);margin:0}
-.case .kv{display:flex;gap:22px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.case .kv div{font-size:12px;color:var(--muted)}
-.case .kv b{display:block;font-size:22px;color:var(--ink);font-weight:900;line-height:1.4}
+.flip:hover{transform:translateY(-3px)}
+.flip:focus-visible .flip-face{outline:2px solid var(--accent);outline-offset:4px}
+.flip-in{
+  position:relative;display:grid;height:100%;
+  transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+  transition:transform .82s cubic-bezier(.2,.72,.18,1);
+}
+.flip.is-flipped .flip-in{transform:rotateY(180deg)}
+.flip-face{
+  grid-area:1/1;display:flex;flex-direction:column;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:rgba(253,247,233,.58);border:1px solid var(--line-2);
+  padding:26px 26px 22px;box-shadow:0 10px 24px rgba(96,70,30,.05);
+  transition:box-shadow .3s ease,border-color .3s ease;
+}
+.flip:hover .flip-face{box-shadow:0 18px 34px rgba(96,70,30,.13);border-color:rgba(168,99,10,.42)}
+.flip-back{transform:rotateY(180deg)}
+.flip .tag{font-size:12px;letter-spacing:.16em;color:var(--accent-deep);font-weight:700}
+.flip h3{font-size:23px;line-height:1.5;margin:12px 0 10px;font-weight:800}
+.flip p{font-size:15px;line-height:1.9;color:var(--ink-2);margin:0}
+.flip .kv{display:flex;gap:22px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.flip .kv div{font-size:12px;color:var(--muted)}
+.flip .kv b{display:block;font-size:22px;color:var(--ink);font-weight:900;line-height:1.4}
+/* 正面：简笔画 + 提示 */
+.flip-front{
+  align-items:stretch;text-align:center;
+  background:linear-gradient(168deg,rgba(253,247,233,.82) 0%,rgba(247,236,214,.66) 100%);
+}
+.flip-front .tag{align-self:flex-start}
+.flip-art{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  width:100%;max-width:410px;margin:8px auto 4px;padding:0 2px;
+}
+.flip-art svg{width:100%;height:auto;display:block}
+.flip-hint{
+  display:inline-flex;align-items:center;gap:7px;align-self:center;
+  font-size:11.5px;line-height:1.5;letter-spacing:.1em;color:var(--muted);
+  padding:5px 12px;border:1px dashed rgba(168,99,10,.42);border-radius:2px;
+  background:rgba(253,247,233,.55);
+}
+.flip-hint svg{width:12px;height:12px;flex:none;color:var(--accent-deep)}
+.flip:hover .flip-hint{color:var(--accent-deep);border-color:var(--accent);background:#fffaf0}
+.flip-back-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.flip-backhint{font-size:10.5px;letter-spacing:.06em;color:var(--muted);opacity:.75;white-space:nowrap}
 
 /* ---------- 表格 ---------- */
 table{width:100%;border-collapse:collapse;margin:40px 0;font-size:15px;line-height:1.8}
@@ -383,6 +420,10 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .stats{grid-template-columns:1fr;border-bottom:0}
   .stat{border-right:0;border-bottom:1px solid var(--line);padding:26px}
   .grid2,.cases{grid-template-columns:1fr}
+  .flip-face{padding:22px 20px 18px}
+  .flip-art{max-width:360px}
+  .flip .kv{gap:18px}
+  .flip .kv b{font-size:20px}
   .chart{height:380px}
   .chart.tall{height:460px}
   .chapter-hero{padding:110px 0 20px}
@@ -693,4 +734,5 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 }
 @media (prefers-reduced-motion:reduce){
   .mc-body{animation:none}
+  .flip,.flip-in,.flip-face{transition:none}
 }
