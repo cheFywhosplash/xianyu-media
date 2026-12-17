@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"虚火"｜发得越多，看得越少？</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=7">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=8">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -48,9 +48,54 @@
 
     <p class="reveal">换句话说，同样发得多，一组得到充分的阅读，一组几乎是被忽视。差别在勤奋程度上看不出来，可能需要我们细究别的地方。</p>
 
-    <figure class="reveal">
-      <div id="share" class="chart short"></div>
-      <figcaption><b>图 2｜四象限的产能与回报。</b>每一格的两根柱子分别是该象限占全部推文的比例、占全部阅读的比例。右下角的落差最大。</figcaption>
+    <figure class="qcom-fig reveal">
+      <div class="qcom" id="quadlab">
+        <div class="qcom-monitor">
+          <div class="qcom-bezel">
+            <div class="qcom-screen">
+              <div class="qcom-grain" aria-hidden="true"></div>
+              <div class="qcom-ui">
+                <aside class="qcom-keys" aria-label="四个象限">
+                  <div class="qk-title">选一个象限</div>
+                  <div class="qk-list" role="group" aria-label="象限按键">
+                    <button class="qkey" type="button" data-q="hh" aria-pressed="false"><span>高发高效</span><em>8 个号</em></button>
+                    <button class="qkey" type="button" data-q="lh" aria-pressed="false"><span>低发高效</span><em>11 个号</em></button>
+                    <button class="qkey" type="button" data-q="hl" aria-pressed="false"><span>高发低效</span><em>10 个号</em></button>
+                    <button class="qkey" type="button" data-q="ll" aria-pressed="false"><span>低发低效</span><em>9 个号</em></button>
+                  </div>
+                  <div class="qk-map" aria-hidden="true">
+                    <span class="qk-ax">篇均阅读 ↑</span>
+                    <div class="qk-grid">
+                      <i data-map="lh">低发高效<em>11</em></i>
+                      <i data-map="hh">高发高效<em>8</em></i>
+                      <i data-map="ll">低发低效<em>9</em></i>
+                      <i data-map="hl">高发低效<em>10</em></i>
+                    </div>
+                    <span class="qk-ax qk-ax-r">发布强度 →</span>
+                  </div>
+                  <p class="qk-tip">按一下象限键，<br>右边闪出一组号；<br>再点头像看明细。</p>
+                </aside>
+                <section class="qcom-main">
+                  <div class="qcom-stage" id="qStage">
+                    <div class="qcap"><span class="qcap-t" id="qCapT">四象限终端 · 待机</span><span class="qcap-h" id="qCapH"></span></div>
+                    <div class="qscenes" id="qScenes"></div>
+                  </div>
+                  <div class="qcom-info" id="qInfo" aria-live="polite"></div>
+                </section>
+              </div>
+            </div>
+          </div>
+          <div class="qcom-chin" aria-hidden="true">
+            <span class="qcom-brand"><i></i>县级融媒体 · 四象限终端</span>
+            <span class="qcom-vents"></span>
+            <span class="qcom-pwr"></span>
+          </div>
+        </div>
+        <div class="qcom-neck" aria-hidden="true"></div>
+        <div class="qcom-base" aria-hidden="true"></div>
+        <div class="qcom-kb" aria-hidden="true"><i></i></div>
+      </div>
+      <figcaption><b>图 2｜四象限的产能与回报。</b>左边点一个象限，右边的台面会亮起这一组号；再点任意头像，右下角换成这个号的明细。</figcaption>
     </figure>
 
     <p class="reveal">抚松发布日均 13.3 条、篇均阅读 1,051；惠安速报日均 14.1 条、篇均 1,800；看巴南日均 15.1 条、篇均 3,279；最红安日均 16.6 条、篇均 2,375。这四个号一天合计推送近 60 条内容，但没有一个号的篇均阅读能过 3,300。</p>
@@ -143,32 +188,6 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
   charts.push(c);
 })();
 
-// 象限占比
-(function(){
-  const q={'高发高效':[],'低发高效':[],'高发低效':[],'低发低效':[]};
-  A.forEach(a=>{const k=(a.rate>mx?'高发':'低发')+(a.mean>my?'高效':'低效');q[k].push(a);});
-  const nAll=A.reduce((s,a)=>s+a.n,0), rAll=A.reduce((s,a)=>s+a.total,0);
-  const order=['高发高效','低发高效','高发低效','低发低效'];
-  const pn=order.map(k=>+(q[k].reduce((s,a)=>s+a.n,0)/nAll*100).toFixed(1));
-  const pr=order.map(k=>+(q[k].reduce((s,a)=>s+a.total,0)/rAll*100).toFixed(1));
-  const c=echarts.init(document.getElementById('share'));
-  c.setOption(Object.assign(baseOpt(),{
-    grid:{left:70,right:40,top:40,bottom:34},
-    legend:{top:0,right:0,itemWidth:10,itemHeight:10,textStyle:{fontSize:12,color:C.muted}},
-    xAxis:{type:'category',data:order.map(k=>k+'（'+q[k].length+'个）'),axisTick:{show:false},
-      axisLine:{lineStyle:{color:C.line}},axisLabel:{fontSize:12,color:C.ink}},
-    yAxis:{type:'value',axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
-      axisLabel:{fontSize:11,color:C.muted,formatter:'{value}%'}},
-    series:[
-      {name:'推文占比',type:'bar',data:pn,barWidth:26,itemStyle:{color:'#cfc7b6'},
-        label:{show:true,position:'top',formatter:'{c}%',fontSize:12,color:C.muted}},
-      {name:'阅读占比',type:'bar',data:pr,barWidth:26,itemStyle:{color:C.accent},
-        label:{show:true,position:'top',formatter:'{c}%',fontSize:12,color:C.deep,fontWeight:700}}
-    ]
-  }));
-  charts.push(c);
-})();
-
 // 直方：虚线柱状（渐变辉光柱 + pictorialBar 重复短块拼成虚线柱）
 (function(){
   const host=document.getElementById('hist');
@@ -206,6 +225,8 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
 })();
 onResize(charts);
 </script>
+<script src="../assets/js/badges.js?v=20261215"></script>
+<script src="../assets/js/quadlab.js?v=20261217"></script>
 <script src="../assets/js/doodles.js?v=20261216"></script>
 </body>
 </html>
