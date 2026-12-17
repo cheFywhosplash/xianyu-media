@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=3">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=4">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -58,13 +58,19 @@
 
     <p class="reveal">这正是"活跃假象"的另一面：当考核只看阅读量、只看更新条数时，账号会被推向成本最低、流量最高的路径，即搬运全国新闻；而真正需要投入采写的本地服务信息，因为噱头不足、回报率低，反而被边缘化。</p>
 
-    <figure class="reveal">
-      <div style="position:relative">
-        <div id="map" class="chart tall"></div>
-        <div id="inset" style="position:absolute;right:6px;bottom:6px;width:124px;height:164px;border:1px solid #d8d1c2;background:#fdf7e9"></div>
-        <div style="position:absolute;right:6px;bottom:172px;font-size:11px;color:#7b7469;letter-spacing:.08em">南海诸岛</div>
+    <figure class="reveal map-figure">
+      <div class="map-stage" id="mapStage">
+        <div class="map-box" id="mapBox">
+          <div id="map" class="chart"></div>
+          <div class="map-inset" aria-hidden="true">
+            <div id="inset"></div>
+            <span>南海诸岛</span>
+          </div>
+          <div class="map-hint" id="mapHint">点击任一省份，放大查看该省样本</div>
+        </div>
+        <aside class="map-card is-empty" id="mapCard" aria-live="polite" aria-label="省份信息"></aside>
       </div>
-      <figcaption><b>图 12｜样本的地理分布与篇均阅读。</b>颜色越深表示该省样本账号的篇均阅读越高。每省仅 1—5 个账号，只能作地理参照，不能据此推断省际差异。<br>底图：DataV.GeoAtlas 标准行政区划（含台湾省、南海诸岛及九段线），仅用于示意，不作为国界依据。</figcaption>
+      <figcaption><b>图 12｜样本的地理分布与篇均阅读。</b>颜色越深表示该省样本账号的篇均阅读越高。每省仅 1—5 个账号，只能作地理参照，不能据此推断省际差异。点击地图上的省份，镜头会推近到该省，旁侧卡片给出它的样本账号、推文量与篇均阅读。<br>底图：DataV.GeoAtlas 标准行政区划（含台湾省、南海诸岛及九段线），仅用于示意，不作为国界依据。</figcaption>
     </figure>
 
     <p class="reveal">地理上，样本覆盖 19 个省份。浙江的 5 个账号篇均阅读最高（13,717），江苏 4 个账号次之（9,056）；吉林、山东、云南、辽宁的样本账号篇均阅读均低于 2,100。但每个省只有 1—5 个账号，这更像是一组个案的位置标记，而不是省际比较。</p>
@@ -218,46 +224,250 @@ const IDX=A.slice().sort((a,b)=>b.index-a.index);
   charts.push(c);
 })();
 
-// 地图
+// 地图：完整底图 + 点击省份推进放大 + 侧栏信息卡
 (function(){
-  echarts.registerMap('china', window.CHINA_GEO);
-  const MAIN=JSON.parse(JSON.stringify(window.CHINA_GEO));
+  const CNT=window.CHINA_GEO;
+  echarts.registerMap('china', CNT);
+  const MAIN=JSON.parse(JSON.stringify(CNT));
   MAIN.features=MAIN.features.filter(f=>String(f.properties.adcode)!=='100000_JD');
   echarts.registerMap('chinaMain', MAIN);
-  const SUF={'浙江':'浙江省','重庆':'重庆市','江苏':'江苏省','福建':'福建省','吉林':'吉林省','湖北':'湖北省','四川':'四川省','黑龙江':'黑龙江省','河南':'河南省','江西':'江西省','山东':'山东省','安徽':'安徽省','云南':'云南省','湖南':'湖南省','内蒙古':'内蒙古自治区','甘肃':'甘肃省','贵州':'贵州省','辽宁':'辽宁省','广东':'广东省'};
-  const data=D.provinces.map(p=>({name:SUF[p.name]||p.name,value:p.mean,acc:p.accounts,n:p.n,rate:p.rate}));
+
+  // 省级行政区元数据：全称 → 简称、主体（最大面）经纬范围
+  const shortOf=function(n){return n.replace(/(维吾尔|壮族|回族)?自治区$|特别行政区$|省$|市$/,'');};
+  const PROV={};
+  MAIN.features.forEach(function(f){
+    const nm=f.properties&&f.properties.name;
+    if(!nm)return;
+    const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+    let best=null,bestArea=0;
+    polys.forEach(function(poly){
+      const r=poly[0],a=[1e9,-1e9,1e9,-1e9];
+      for(let i=0;i<r.length;i++){const c=r[i];if(c[0]<a[0])a[0]=c[0];if(c[0]>a[1])a[1]=c[0];if(c[1]<a[2])a[2]=c[1];if(c[1]>a[3])a[3]=c[1];}
+      const area=(a[1]-a[0])*(a[3]-a[2]);
+      if(area>bestArea){bestArea=area;best=a;}
+    });
+    if(!best)return;
+    PROV[nm]={full:nm,short:shortOf(nm),bbox:best,center:[(best[0]+best[1])/2,(best[2]+best[3])/2]};
+  });
+
+  const byShort={};
+  D.provinces.forEach(function(p){byShort[p.name]=p;});
+  const ALL_MEAN=Math.round(A.reduce(function(s,a){return s+a.mean*a.n;},0)/A.reduce(function(s,a){return s+a.n;},0));
+  const data=Object.keys(PROV).map(function(full){
+    const m=PROV[full],d=byShort[m.short];
+    return d ? {name:full,value:d.mean,prov:m.short,acc:d.accounts,n:d.n,rate:d.rate,mean:d.mean}
+             : {name:full,value:'-',prov:'',acc:0,n:0};
+  });
+
   const c=echarts.init(document.getElementById('map'));
+  const NARROW=document.getElementById('map').clientWidth<560;
   c.setOption(Object.assign(baseOpt(),{
+    animationDurationUpdate:0,
     visualMap:{min:500,max:14000,left:10,bottom:8,calculable:false,orient:'vertical',
       itemWidth:11,itemHeight:96,itemGap:8,
       inRange:{color:['#f6f1e6','#ecd6a8','#f8a602','#c86b12']},
       textStyle:{fontSize:11,color:C.muted},text:['篇均阅读高','低']},
-    series:[{type:'map',map:'chinaMain',roam:false,layoutCenter:['50%','48%'],layoutSize:'118%',
+    series:[{
+      type:'map',id:'prov-map',map:'chinaMain',roam:false,selectedMode:'single',
+      layoutCenter:['50%','50%'],layoutSize:NARROW?'100%':'96%',
       itemStyle:{areaColor:'#f7f3e9',borderColor:'#cbc3b2',borderWidth:.9},
-      label:{show:true,fontSize:10,color:'#5f5a51',
-        formatter:p=>p.data?String(p.name).replace(/省|市|自治区|特别行政区|壮族|回族|维吾尔/g,''):''},
+      label:{show:true,fontSize:NARROW?8.5:10,color:'#4f483d',textBorderColor:'rgba(253,247,233,.9)',textBorderWidth:2.4,
+        formatter:function(p){const m=PROV[p.name];return m&&byShort[m.short]?m.short:'';}},
+      labelLayout:{hideOverlap:NARROW},
       emphasis:{label:{show:true,fontSize:11,color:'#17171a',fontWeight:'bold'},itemStyle:{areaColor:'#f8d48a'}},
-      select:{disabled:true},
-      data:data}],
-    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
-      if(!p.data)return p.name+'<br><span style="opacity:.6">无样本</span>';
-      return `<b>${p.name}</b><br>账号 ${p.data.acc} 个 · ${p.data.n} 篇<br>篇均阅读 ${fmtFull(p.data.value)}<br>日均发文 ${p.data.rate} 条`;
+      select:{itemStyle:{borderColor:'#7f1d12',borderWidth:2.4},label:{color:'#241e16',fontWeight:700}},
+      data:data
+    }],
+    tooltip:Object.assign(baseOpt().tooltip,{confine:true,formatter:function(p){
+      if(!p.data||!p.data.acc)return '<b>'+p.name+'</b><br><span style="opacity:.6">本次样本无覆盖 · 点击查看</span>';
+      return '<b>'+p.name+'</b><br>账号 '+p.data.acc+' 个 · '+p.data.n+' 篇<br>篇均阅读 '+fmtFull(p.data.value)+'<br>日均发文 '+p.data.rate+' 条';
     }})
   }));
   charts.push(c);
 
-  // 南海诸岛插图
+  // 南海诸岛插图（完整显示南海诸岛与九段线，北起台湾海峡、南至曾母暗沙）
   const ins=echarts.init(document.getElementById('inset'));
   ins.setOption({
     animation:false,
-    geo:{map:'china',silent:true,center:[113.5,12.5],zoom:4.2,
+    geo:{map:'china',silent:true,center:[114.2,14.7],zoom:2.95,
       itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
       label:{show:false},emphasis:{disabled:true}},
-    series:[{type:'map',map:'china',silent:true,center:[113.5,12.5],zoom:4.2,
+    series:[{type:'map',map:'china',silent:true,center:[114.2,14.7],zoom:2.95,
       itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
       data:[],emphasis:{disabled:true}}]
   });
   charts.push(ins);
+
+  // ---- 交互：点击省份 → 镜头推近 + 侧栏卡片 ----
+  const box=document.getElementById('mapBox');
+  const card=document.getElementById('mapCard');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ZMAX=4.4, FILL=0.74, ZOOM_MS=780, BACK_MS=700;
+  const num=function(n){return Number(n).toLocaleString('en-US');};
+  const esc=function(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});};
+
+  let HOME=null, PIX=null, view=null, selected=null, raf=0, rz=0;
+
+  function coord(){return c.getModel().getSeriesByIndex(0).coordinateSystem;}
+
+  function initHome(){
+    if(HOME) return;
+    const g=coord(), el=document.getElementById('map'), cw=el.clientWidth, ch=el.clientHeight;
+    HOME={center:g.getCenter().slice(0,2),zoom:g.getZoom()};
+    view={center:HOME.center.slice(),zoom:HOME.zoom};
+    PIX={};
+    Object.keys(PROV).forEach(function(full){
+      const b=PROV[full].bbox;
+      const p1=g.dataToPoint([b[0],b[3]]), p2=g.dataToPoint([b[1],b[2]]);
+      PIX[full]={w:Math.abs(p2[0]-p1[0])/cw,h:Math.abs(p2[1]-p1[1])/ch};
+    });
+  }
+
+  function targetView(full){
+    initHome();
+    const el=document.getElementById('map'), W=el.clientWidth, H=el.clientHeight, p=PIX[full];
+    const narrow=W<560;
+    const availW=Math.max(100,W-(narrow?96:148)), availH=Math.max(100,H-(narrow?60:84));
+    const fill=narrow?0.56:FILL;
+    let z=Math.min(availW*fill/(p.w*W), availH*fill/(p.h*H));
+    z=Math.max(1,Math.min(ZMAX,z));
+    return {center:PROV[full].center.slice(),zoom:HOME.zoom*z};
+  }
+
+  function applyView(v){
+    const z=v.zoom||1, w=Math.sqrt(z);
+    c.setOption({series:[{
+      id:'prov-map',center:v.center,zoom:z,
+      itemStyle:{borderWidth:.9/w},
+      select:{itemStyle:{borderColor:'#7f1d12',borderWidth:2.4/w}}
+    }]},{silent:true,lazyUpdate:false});
+  }
+
+  // 与 visualMap 同一色带：选中的省份保持其阅读量本色，只用朱红描边强调
+  function toneColor(mean){
+    const stops=[[246,241,230],[236,214,168],[248,166,2],[200,107,18]];
+    const t=Math.max(0,Math.min(1,(mean-500)/(14000-500)))*(stops.length-1);
+    const i=Math.min(stops.length-2,Math.floor(t)), f=t-i, a=stops[i], b=stops[i+1];
+    return 'rgb('+a.map(function(q,k){return Math.round(q+(b[k]-q)*f);}).join(',')+')';
+  }
+
+  function goTo(target,dur,done){
+    cancelAnimationFrame(raf);
+    if(reduce||dur<=0){
+      view={center:target.center.slice(),zoom:target.zoom};
+      applyView(view);
+      if(done) done();
+      return;
+    }
+    const from={center:view.center.slice(),zoom:view.zoom};
+    const t0=performance.now();
+    const ease=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+    function step(now){
+      const t=Math.min(1,(now-t0)/dur), k=ease(t);
+      view={
+        center:[from.center[0]+(target.center[0]-from.center[0])*k, from.center[1]+(target.center[1]-from.center[1])*k],
+        zoom:from.zoom+(target.zoom-from.zoom)*k
+      };
+      applyView(view);
+      if(t<1) raf=requestAnimationFrame(step);
+      else{c.dispatchAction({type:'hideTip'});if(done) done();}
+    }
+    raf=requestAnimationFrame(step);
+  }
+
+  function paintEmpty(){
+    card.classList.add('is-empty');
+    card.innerHTML='<div class="mc-empty">'+
+      '<span class="mc-kicker">省份样本</span>'+
+      '<div class="mc-empty-icon" aria-hidden="true"></div>'+
+      '<p><b>点击地图上任一省份</b><br>镜头会推近到该省，这里显示它的样本账号、推文量与篇均阅读。</p>'+
+      '<div class="mc-scale"><span>篇均阅读低</span><i></i><span>高</span></div>'+
+      '<small>38 个账号 · 19 个省份 · 4,668 篇推文</small>'+
+      '</div>';
+  }
+
+  function paintCard(full){
+    const m=PROV[full], d=byShort[m.short];
+    card.classList.remove('is-empty');
+    const top='<div class="mc-top"><span class="mc-kicker">'+esc(m.short)+' · '+esc(full)+'</span><button class="mc-back" type="button" data-back>← 返回全国</button></div>';
+    if(!d){
+      card.innerHTML=top+'<div class="mc-body">'+
+        '<h3 class="mc-name">'+esc(m.short)+'<span>'+esc(full)+'</span></h3>'+
+        '<p class="mc-none"><b>本次样本暂无覆盖</b><br>38 个样本账号分布在 19 个省份。点击已着色的省份，查看它的账号构成与篇均阅读。</p>'+
+        '<div class="mc-foot">未着色的省份仅作地理参照。</div>'+
+        '</div>';
+      return;
+    }
+    const accs=A.filter(function(a){return a.prov===m.short;}).sort(function(a,b){return b.mean-a.mean;});
+    const diff=ALL_MEAN?((d.mean/ALL_MEAN-1)*100):0;
+    const cmp=diff>=0?'高于全样本均值 '+Math.round(diff)+'%':'低于全样本均值 '+Math.round(-diff)+'%';
+    const rows=accs.map(function(a){
+      return '<li><b>'+esc(a.name)+'</b><i>'+a.n+' 篇</i><span>'+num(a.mean)+'</span></li>';
+    }).join('');
+    card.innerHTML=top+'<div class="mc-body">'+
+      '<h3 class="mc-name">'+esc(m.short)+'<span>'+esc(full)+'</span></h3>'+
+      '<div class="mc-lead"><b>'+num(d.mean)+'</b><span>篇均阅读</span><em>'+cmp+'</em></div>'+
+      '<div class="mc-stats">'+
+        '<div><b>'+d.accounts+'</b><span>样本账号</span></div>'+
+        '<div><b>'+num(d.n)+'</b><span>样本推文</span></div>'+
+        '<div><b>'+d.rate+'</b><span>日均发文（条）</span></div>'+
+      '</div>'+
+      '<div class="mc-list"><h4>省内账号 <i>按篇均阅读</i></h4><ul>'+rows+'</ul></div>'+
+      '<div class="mc-foot">每省仅 1—5 个账号，只作地理参照，不据此推断省际差异。</div>'+
+      '</div>';
+  }
+
+  function resetMap(done){
+    if(!selected){if(done)done();return;}
+    const nm=selected;
+    selected=null;
+    c.dispatchAction({type:'unselect',seriesIndex:0,name:nm});
+    c.setOption({visualMap:{show:true}},{silent:true});
+    box.classList.remove('is-zoomed');
+    paintEmpty();
+    goTo(HOME||{center:view.center.slice(),zoom:view.zoom},BACK_MS,done);
+  }
+
+  function selectProv(full){
+    if(!PROV[full])return;
+    const sm=c.getModel()&&c.getModel().getSeriesByIndex(0);
+    if(!sm||!sm.coordinateSystem)return;
+    if(selected===full){resetMap();return;}
+    if(!HOME)initHome();
+    if(selected)c.dispatchAction({type:'unselect',seriesIndex:0,name:selected});
+    selected=full;
+    const d=byShort[PROV[full].short];
+    c.setOption({series:[{id:'prov-map',select:{itemStyle:{areaColor:d?toneColor(d.mean):'#f7f3e9'}}}]},{silent:true});
+    c.dispatchAction({type:'select',seriesIndex:0,name:full});
+    c.setOption({visualMap:{show:false}},{silent:true});
+    c.dispatchAction({type:'hideTip'});
+    box.classList.add('is-zoomed');
+    paintCard(full);
+    goTo(targetView(full),ZOOM_MS);
+  }
+
+  c.on('click',function(p){
+    if(p&&p.name&&PROV[p.name])selectProv(p.name);
+  });
+
+  card.addEventListener('click',function(e){
+    const b=e.target&&e.target.closest?e.target.closest('[data-back]'):null;
+    if(b)resetMap();
+  });
+
+  document.addEventListener('keydown',function(e){
+    if((e.key==='Escape'||e.key==='Esc')&&selected)resetMap();
+  });
+
+  addEventListener('resize',function(){
+    clearTimeout(rz);
+    rz=setTimeout(function(){
+      if(selected)resetMap(function(){HOME=null;PIX=null;});
+      else{HOME=null;PIX=null;}
+    },180);
+  });
+
+  paintEmpty();
 })();
 // 省份 → 账号：矩形树图 ⇄ 旭日图（面积=篇数，颜色=篇均阅读）
 (function(){
