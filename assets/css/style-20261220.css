@@ -665,10 +665,11 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   box-shadow:0 14px 30px rgba(96,70,30,.10);
   padding:16px 16px 14px;
   color:var(--ink-2);font-size:12.5px;line-height:1.7;
+  overflow:hidden;
   transition:border-color .3s ease,box-shadow .3s ease,background .3s ease;
 }
 .map-card::before{
-  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;z-index:2;
   background:linear-gradient(180deg,var(--accent),rgba(221,138,12,0));
   opacity:.9;transition:opacity .3s ease;
 }
@@ -722,7 +723,34 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 .mc-list li span{min-width:48px;text-align:right;font-weight:800;color:var(--accent-deep);font-variant-numeric:tabular-nums;white-space:nowrap}
 .map-card p.mc-none{margin:12px 0 14px;font-size:12.5px;line-height:1.9;color:var(--muted)}
 .map-card p.mc-none b{color:var(--ink);font-weight:700}
-.mc-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:10.5px;line-height:1.7;color:var(--muted)}
+.mc-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:10.5px;line-height:1.7;color:var(--muted);text-shadow:0 1px 0 rgba(255,251,242,.85)}
+/* 省份卡片背景：首页同款 logo 球下落弹跳（在该省账号数 = 球数） */
+.mc-in{position:relative;z-index:1}
+.mc-fx{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.mc-fx::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38px;pointer-events:none;
+  background:linear-gradient(to top,rgba(120,86,34,.11),rgba(120,86,34,0))}
+.mfx-ball{
+  position:absolute;left:0;top:0;width:var(--bs,52px);height:var(--bs,52px);
+  border-radius:50%;padding:2px;background:rgba(255,252,242,.62);
+  box-shadow:0 0 0 1px rgba(120,94,52,.22),0 3px 7px rgba(96,64,20,.14);
+  filter:sepia(.55) saturate(.55) contrast(.88) brightness(1.14);
+  opacity:.58;mix-blend-mode:multiply;will-change:transform;backface-visibility:hidden;
+  transition:opacity .9s ease;
+}
+.mc-fx.is-rest .mfx-ball{opacity:.26}
+.mfx-ball img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;box-shadow:0 0 0 1px rgba(120,94,52,.16)}
+.mfx-ball::after{
+  content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(58% 44% at 30% 18%,rgba(255,255,255,.5),rgba(255,255,255,0) 72%),
+    linear-gradient(205deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 40%,rgba(94,68,30,.14) 100%);
+}
+.mfx-dust{
+  position:absolute;width:30px;height:11px;border-radius:50%;pointer-events:none;
+  border:1.4px solid rgba(168,99,10,.55);
+  background:radial-gradient(closest-side,rgba(226,170,74,.35),rgba(226,170,74,0));
+  transform:translate(-50%,-50%) scale(.34);opacity:0;
+}
 
 @media (max-width:980px){
   .map-stage{grid-template-columns:1fr;row-gap:14px}
@@ -743,6 +771,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 }
 @media (prefers-reduced-motion:reduce){
   .mc-body{animation:none}
+  .mfx-ball{transition:none}
   .flip,.flip-in,.flip-face{transition:none}
 }
 

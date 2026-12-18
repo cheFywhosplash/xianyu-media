@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=14">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=15">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -68,7 +68,10 @@
           </div>
           <div class="map-hint" id="mapHint">点击任一省份，放大查看该省样本</div>
         </div>
-        <aside class="map-card is-empty" id="mapCard" aria-live="polite" aria-label="省份信息"></aside>
+        <aside class="map-card is-empty" id="mapCard" aria-live="polite" aria-label="省份信息">
+          <div class="mc-fx" id="mcFx" aria-hidden="true"></div>
+          <div class="mc-in" id="mcIn"></div>
+        </aside>
       </div>
       <figcaption><b>图 12｜样本的地理分布与篇均阅读。</b>颜色越深表示该省样本账号的篇均阅读越高。每省仅 1—5 个账号，只能作地理参照，不能据此推断省际差异。点击地图上的省份，镜头会推近到该省，旁侧卡片给出它的样本账号、推文量与篇均阅读。<br>底图：DataV.GeoAtlas 标准行政区划（含台湾省、南海诸岛及九段线），仅用于示意，不作为国界依据。</figcaption>
     </figure>
@@ -441,6 +444,7 @@
 
 <script src="../assets/js/echarts.min.js"></script>
 <script src="../assets/js/data.js?v=20261215"></script>
+<script src="../assets/js/badges.js?v=20261218"></script>
 <script src="../assets/js/china.js"></script>
 <script src="../assets/js/common.js?v=20261221"></script>
 <script>
@@ -590,6 +594,191 @@ document.querySelectorAll('.flip').forEach(function(el){
   const num=function(n){return Number(n).toLocaleString('en-US');};
   const esc=function(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});};
 
+  // ---- 省份卡片背景：与首页同款的 logo 球重力下落 + 连续弹跳（该省几个号就落几个球）----
+  const fxEl=document.getElementById('mcFx'), cardIn=document.getElementById('mcIn');
+  const AVATAR={};
+  (window.BADGES||[]).forEach(function(b){AVATAR[b.n]='../'+b.s;});
+  let fxBodies=[], fxRaf=0, fxLast=0, fxClock=0, fxAcc=0, fxW=0, fxH=0, fxSize=52, fxFloor=0;
+  let fxVisible=true, fxDead=false, fxIo=null, fxDustN=0;
+  const FX_G=1950, FX_E=0.67, FX_WALL_E=0.72, FX_MIN_BOUNCE=46, FX_MAX_BOUNCE=12;
+
+  function fxStop(){
+    fxDead=true;
+    if(fxRaf){cancelAnimationFrame(fxRaf);fxRaf=0;}
+    if(fxIo){fxIo.disconnect();fxIo=null;}
+    fxBodies=[]; fxEl.innerHTML=''; fxEl.classList.remove('is-rest');
+  }
+
+  function fxPlace(b){
+    const half=b.size/2, sq=b.squash||0;
+    const sx=1+0.24*sq, sy=1-0.28*sq;
+    b.el.style.transform='translate3d('+(b.x-half).toFixed(1)+'px,'+(b.y-half+half*(1-sy)).toFixed(1)+'px,0) rotate('+b.rot.toFixed(1)+'deg) scale('+sx.toFixed(3)+','+sy.toFixed(3)+')';
+  }
+
+  function fxDust(x,sp){
+    if(fxDustN>=24||sp<170)return;
+    fxDustN++;
+    const d=document.createElement('i');
+    d.className='mfx-dust';
+    d.style.left=x.toFixed(1)+'px'; d.style.top=fxFloor.toFixed(1)+'px';
+    fxEl.appendChild(d);
+    if(d.animate){
+      const an=d.animate([
+        {transform:'translate(-50%,-50%) scale(.34)',opacity:.62},
+        {transform:'translate(-50%,-50%) scale(1.9)',opacity:0}
+      ],{duration:460,easing:'cubic-bezier(.2,.7,.3,1)'});
+      an.onfinish=function(){if(d.parentNode)d.parentNode.removeChild(d);};
+    }else{
+      setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},460);
+    }
+  }
+
+  function fxPhys(T,h){
+    let i,b;
+    for(i=0;i<fxBodies.length;i++){
+      b=fxBodies[i];
+      if(T<b.startAt||b.asleep)continue;
+      b.vy+=FX_G*h;
+      b.vx-=b.vx*0.14*h;
+      b.x+=b.vx*h; b.y+=b.vy*h; b.rot+=b.vr*h;
+      const lo=b.r+2, hi=fxW-b.r-2;
+      if(b.x<lo){b.x=lo;if(b.vx<0){b.vx=-b.vx*FX_WALL_E;b.vr*=.86;}}
+      else if(b.x>hi){b.x=hi;if(b.vx>0){b.vx=-b.vx*FX_WALL_E;b.vr*=.86;}}
+      if(b.y+b.r>fxFloor){
+        b.y=fxFloor-b.r;
+        if(b.vy>0){
+          const sp=b.vy;
+          if(sp>FX_MIN_BOUNCE&&b.bounces<FX_MAX_BOUNCE){
+            b.vy=-sp*FX_E;
+            b.bounces++;
+            b.squash=1;
+            b.vr+=(b.vx>=0?1:-1)*Math.min(900,sp*0.22);
+            fxDust(b.x,sp);
+          }else b.vy=0;
+          b.vx*=0.88; b.vr*=0.9;
+        }
+      }
+      if(b.squash>0)b.squash=Math.max(0,b.squash-h*4.6);
+    }
+    // 球与球互撞：静止的球也会被撞醒，四散弹开
+    for(let k=0;k<2;k++){
+      for(i=0;i<fxBodies.length;i++){
+        const a=fxBodies[i]; if(T<a.startAt)continue;
+        for(let j=i+1;j<fxBodies.length;j++){
+          const q=fxBodies[j]; if(T<q.startAt)continue;
+          if(a.asleep&&q.asleep)continue;
+          const dx=q.x-a.x, dy=q.y-a.y, minD=a.r+q.r;
+          if(dx>minD||dx<-minD||dy>minD||dy<-minD)continue;
+          const d2=dx*dx+dy*dy; if(d2>=minD*minD)continue;
+          const d=Math.sqrt(d2)||.01;
+          let nx=dx/d, ny=dy/d;
+          if(d<0.5){nx=0;ny=-1;}
+          const ov=minD-d;
+          const corr=Math.max(0,ov-0.4)*0.5;
+          if(corr>0){a.x-=nx*corr;a.y-=ny*corr;q.x+=nx*corr;q.y+=ny*corr;}
+          const rvn=(q.vx-a.vx)*nx+(q.vy-a.vy)*ny;
+          if(rvn<0){
+            const jn=-(1+0.56)*rvn/2;
+            a.vx-=jn*nx;a.vy-=jn*ny;q.vx+=jn*nx;q.vy+=jn*ny;
+            if(Math.abs(jn)>26){a.asleep=false;q.asleep=false;a.still=0;q.still=0;a.squash=Math.max(a.squash,.5);q.squash=Math.max(q.squash,.5);}
+          }else if(ov>2.5){a.asleep=false;q.asleep=false;a.still=0;q.still=0;}
+        }
+      }
+      for(i=0;i<fxBodies.length;i++){
+        b=fxBodies[i];
+        if(b.x<b.r+2)b.x=b.r+2;else if(b.x>fxW-b.r-2)b.x=fxW-b.r-2;
+        if(b.y>fxFloor-b.r)b.y=fxFloor-b.r;
+      }
+    }
+    // 静止判定：停稳后不再耗电
+    for(i=0;i<fxBodies.length;i++){
+      b=fxBodies[i];
+      if(T<b.startAt||b.asleep)continue;
+      const onFloor=b.y+b.r>=fxFloor-0.8;
+      const calm=onFloor&&Math.abs(b.vx)<14&&Math.abs(b.vy)<30;
+      b.still=calm?b.still+h:0;
+      if(b.still>0.34){
+        b.asleep=true;b.vx=b.vy=b.vr=0;b.squash=0;
+        b.x=Math.max(b.r+2,Math.min(fxW-b.r-2,b.x));b.y=fxFloor-b.r;
+        fxPlace(b);
+      }
+    }
+  }
+
+  function fxFrame(ts){
+    if(fxDead){fxRaf=0;return;}
+    fxRaf=requestAnimationFrame(fxFrame);
+    if(!fxVisible){fxLast=0;return;}
+    if(!fxLast){fxLast=ts;return;}
+    const dt=Math.min(0.05,Math.max(0,(ts-fxLast)/1000));
+    fxLast=ts; if(dt<=0)return;
+    fxClock+=dt; fxAcc+=dt;
+    const h=1/120; let guard=0;
+    while(fxAcc>=h&&guard<6){fxPhys(fxClock,h);fxAcc-=h;guard++;}
+    if(guard>=6)fxAcc=0;
+    let awake=false, pending=false;
+    for(let i=0;i<fxBodies.length;i++){
+      const b=fxBodies[i];
+      if(fxClock<b.startAt){pending=true;continue;}
+      if(b.asleep)continue;
+      awake=true; fxPlace(b);
+    }
+    if(!awake&&!pending&&fxClock>0.25){
+      fxEl.classList.add('is-rest');
+      if(fxRaf)cancelAnimationFrame(fxRaf);
+      fxRaf=0;
+    }
+  }
+
+  function fxPlay(accs){
+    fxStop();
+    fxDead=false;
+    if(!accs||!accs.length)return;
+    fxW=card.clientWidth; fxH=card.clientHeight;
+    if(!fxW||!fxH)return;
+    fxDustN=0; fxEl.classList.remove('is-rest');
+    const n=accs.length;
+    fxSize=Math.round(Math.max(36,Math.min(56,fxW*0.205,(fxW-20)/n*0.94)));
+    const r=fxSize*0.485;
+    fxFloor=fxH-7;
+    const pad=r+3, usable=Math.max(1,fxW-pad*2);
+    const rnd=function(a,b){return a+Math.random()*(b-a);};
+    const delays=[];for(let i=0;i<n;i++)delays.push(i);
+    for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=delays[i];delays[i]=delays[j];delays[j]=t;}
+    fxBodies=accs.map(function(a,i){
+      const el=document.createElement('span'); el.className='mfx-ball';
+      el.style.setProperty('--bs',fxSize+'px');
+      const img=document.createElement('img');
+      img.src=AVATAR[a.name]||'../assets/avatars/av01.jpg';
+      img.alt=''; img.draggable=false;
+      el.appendChild(img); fxEl.appendChild(el);
+      const slot=n===1?0.5:(0.5+(i+0.5-n/2)/n*0.86);
+      let x=fxW*slot+rnd(-Math.min(12,usable*.07),Math.min(12,usable*.07));
+      x=Math.max(pad,Math.min(fxW-pad,x));
+      const lane=delays[i]%3;
+      return {el:el,name:a.name,x:x,y:-fxSize*(1.2+lane*0.85)-rnd(0,fxSize*.35),
+        vx:rnd(-34,34),vy:rnd(50,130),rot:rnd(-26,26),vr:rnd(-180,180),
+        r:r,size:fxSize,squash:0,bounces:0,still:0,asleep:false,
+        startAt:0.16+delays[i]*0.17+rnd(0,.07)};
+    });
+    if(reduce){
+      const step=Math.min(fxSize*0.94,Math.max(1,(fxW-10)/Math.max(1,n)));
+      fxBodies.forEach(function(b,i){
+        b.x=Math.max(b.r+2,Math.min(fxW-b.r-2,fxW/2+(i-(n-1)/2)*step));
+        b.y=fxFloor-b.r; b.rot=0; b.asleep=true; fxPlace(b);
+      });
+      fxEl.classList.add('is-rest');
+      return;
+    }
+    fxClock=0;fxAcc=0;fxLast=0;fxVisible=true;
+    for(let i=0;i<fxBodies.length;i++)fxPlace(fxBodies[i]);
+    if('IntersectionObserver' in window){
+      fxIo=new IntersectionObserver(function(es){fxVisible=es[0].isIntersecting;fxLast=0;},{threshold:.12});
+      fxIo.observe(card);
+    }
+    fxRaf=requestAnimationFrame(fxFrame);
+  }
+
   let HOME=null, PIX=null, view=null, selected=null, raf=0, rz=0;
 
   function coord(){return c.getModel().getSeriesByIndex(0).coordinateSystem;}
@@ -660,8 +849,9 @@ document.querySelectorAll('.flip').forEach(function(el){
   }
 
   function paintEmpty(){
+    fxStop();
     card.classList.add('is-empty');
-    card.innerHTML='<div class="mc-empty">'+
+    cardIn.innerHTML='<div class="mc-empty">'+
       '<span class="mc-kicker">省份样本</span>'+
       '<div class="mc-empty-icon" aria-hidden="true"></div>'+
       '<p><b>点击地图上任一省份</b><br>镜头会推近到该省，这里显示它的样本账号、推文量与篇均阅读。</p>'+
@@ -672,10 +862,11 @@ document.querySelectorAll('.flip').forEach(function(el){
 
   function paintCard(full){
     const m=PROV[full], d=byShort[m.short];
+    fxStop();
     card.classList.remove('is-empty');
     const top='<div class="mc-top"><span class="mc-kicker">'+esc(m.short)+' · '+esc(full)+'</span><button class="mc-back" type="button" data-back>← 返回全国</button></div>';
     if(!d){
-      card.innerHTML=top+'<div class="mc-body">'+
+      cardIn.innerHTML=top+'<div class="mc-body">'+
         '<h3 class="mc-name">'+esc(m.short)+'<span>'+esc(full)+'</span></h3>'+
         '<p class="mc-none"><b>本次样本暂无覆盖</b><br>38 个样本账号分布在 19 个省份。点击已着色的省份，查看它的账号构成与篇均阅读。</p>'+
         '<div class="mc-foot">未着色的省份仅作地理参照。</div>'+
@@ -688,7 +879,7 @@ document.querySelectorAll('.flip').forEach(function(el){
     const rows=accs.map(function(a){
       return '<li><b>'+esc(a.name)+'</b><i>'+a.n+' 篇</i><span>'+num(a.mean)+'</span></li>';
     }).join('');
-    card.innerHTML=top+'<div class="mc-body">'+
+    cardIn.innerHTML=top+'<div class="mc-body">'+
       '<h3 class="mc-name">'+esc(m.short)+'<span>'+esc(full)+'</span></h3>'+
       '<div class="mc-lead"><b>'+num(d.mean)+'</b><span>篇均阅读</span><em>'+cmp+'</em></div>'+
       '<div class="mc-stats">'+
@@ -699,6 +890,7 @@ document.querySelectorAll('.flip').forEach(function(el){
       '<div class="mc-list"><h4>省内账号 <i>按篇均阅读</i></h4><ul>'+rows+'</ul></div>'+
       '<div class="mc-foot">每省仅 1—5 个账号，只作地理参照，不据此推断省际差异。</div>'+
       '</div>';
+    fxPlay(accs);
   }
 
   function resetMap(done){
