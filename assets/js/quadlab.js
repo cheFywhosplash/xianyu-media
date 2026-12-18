@@ -66,7 +66,7 @@
   var capH = root.querySelector('#qCapH');
   var infoEl = root.querySelector('#qInfo');
 
-  var state = { q: null, acc: null };
+  var state = { q: null, acc: null, poolPot: null };
   var timers = [];
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
@@ -266,26 +266,511 @@
     sc.querySelector('.hb-wrap').innerHTML = balls;
   }
 
-  /* ---------- 台球场景 ---------- */
+  /* ---------- 台球场景：9 颗 logo 球 + 白球，一局真能打的台球 ---------- */
+  var pool = null, llSave = null;
+
+  function stopPool() {
+    if (pool && pool.stop) { try { pool.stop(); } catch (_) {} }
+    pool = null;
+  }
+
+  /* 台球信息框：本杆进球的号，一次进多个时可翻页 */
+  function renderPoolPots() {
+    var pot = state.poolPot;
+    if (!pot || !pot.names.length) return;
+    var n = pot.names.length;
+    if (pot.i < 0) pot.i = n - 1;
+    if (pot.i >= n) pot.i = 0;
+    var a = BYNAME[pot.names[pot.i]]; if (!a) return;
+    var g = Q.ll, rank = g.accounts.indexOf(a) + 1;
+    var multi = n > 1;
+    var right = multi
+      ? '<span class="qpager">' +
+          '<button class="qp-btn" type="button" data-pg="-1" aria-label="上一个进球">‹</button>' +
+          '<span class="qp-n"><b>' + (pot.i + 1) + '</b> / ' + n + '</span>' +
+          '<button class="qp-btn" type="button" data-pg="1" aria-label="下一个进球">›</button>' +
+        '</span>'
+      : '<span class="qi-tag">本杆进球</span>';
+    var hint;
+    if (pool && pool.cleared) hint = '9 颗全部打进。点台面上的“重新摆球”再来一局。';
+    else if (multi) hint = '这一杆进了 ' + n + ' 颗，点 ‹ › 翻页逐个看。';
+    else hint = '这一杆打进的球。回到台面，继续拖住向后拉、松手出杆。';
+    infoEl.innerHTML = '<div class="qi-body">' +
+      '<div class="qi-ghead pool-head"><span class="qi-kicker">低发低效 · 已进 ' + (pool ? pool.potted : 0) + ' / ' + g.count + '</span>' + right + '</div>' +
+      '<div class="qi-acchead pool-acc">' +
+        '<img class="qi-face" src="' + avOf(a) + '" alt="">' +
+        '<div class="qi-who"><div class="qi-name">' + esc(a.name) + '</div>' +
+        '<div class="qi-sub">' + esc(a.prov) + ' · ' + g.k + ' · 组内第 ' + rank + ' 位</div></div>' +
+      '</div>' +
+      '<div class="qi-grid">' +
+        '<div><b>' + rateStr(a.rate) + '</b><span>条 / 活跃日</span></div>' +
+        '<div><b>' + fmtFull(a.mean) + '</b><span>篇均阅读</span></div>' +
+        '<div><b>' + fmt(a.total) + '</b><span>样本总阅读</span></div>' +
+        '<div><b>' + pct(a.total / g.total * 100) + '</b><span>占本组阅读</span></div>' +
+      '</div>' +
+      '<p class="qi-hint">' + hint + '</p>' +
+    '</div>';
+  }
+
   function llHTML() {
     var list = Q.ll.accounts;
     var rows = [1, 2, 3, 2, 1], idx = 0, out = '';
     rows.forEach(function (n) {
-      out += '<div class="prow">';
       for (var j = 0; j < n; j++) {
         var a = list[idx], c = POOL[idx % POOL.length];
-        out += '<button class="pball" type="button" data-acc="' + esc(a.name) + '" aria-label="查看 ' + esc(a.name) + ' 的数据" ' +
-          'style="--c1:' + c[0] + ';--c2:' + c[1] + ';--dl:' + (150 + idx * 65) + 'ms">' +
-          '<span class="pface"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span></button>';
+        out += '<span class="pball2" data-acc="' + esc(a.name) + '" style="--c1:' + c[0] + ';--c2:' + c[1] + '">' +
+          '<span class="pface2"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span></span>';
         idx++;
       }
-      out += '</div>';
     });
-    return '<div class="qscene sc-ll"><div class="pool">' +
-      '<span class="pocket tl"></span><span class="pocket tr"></span><span class="pocket bl"></span><span class="pocket br"></span><span class="pocket ml"></span><span class="pocket mr"></span>' +
-      '<span class="cue" aria-hidden="true"></span><span class="chalk" aria-hidden="true"></span>' +
-      '<div class="rack">' + out + '</div>' +
-    '</div></div>';
+    return '<div class="qscene sc-ll">' +
+      '<div class="ptable"><div class="pfelt">' +
+        '<i class="ppk p-tl"></i><i class="ppk p-tr"></i><i class="ppk p-ml"></i><i class="ppk p-mr"></i><i class="ppk p-bl"></i><i class="ppk p-br"></i>' +
+        '<span class="pball2 is-cue" aria-hidden="true"></span>' + out +
+        '<div class="paim" aria-hidden="true"></div><span class="pghost" aria-hidden="true"></span>' +
+        '<div class="pcue" aria-hidden="true"></div>' +
+      '</div></div>' +
+      '<div class="pclear">' +
+        '<b>9 颗全部打进</b>' +
+        '<span>这一桌清台了，再来一局？</span>' +
+        '<button class="prs" type="button">重新摆球</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function clampNum(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function startPool() {
+    var sc = scenesEl.querySelector('.sc-ll'); if (!sc) return;
+    var felt = sc.querySelector('.pfelt');
+    var cueEl = sc.querySelector('.pball2.is-cue');
+    var aimEl = sc.querySelector('.paim'), ghostEl = sc.querySelector('.pghost'), stickEl = sc.querySelector('.pcue');
+    var resetEl = sc.querySelector('.prs');
+    var EW = 0.84, EB = 0.95, SUB = 1 / 240;
+
+    var S = {
+      sc: sc, phase: 'aim', cleared: false,
+      W: 0, H: 0, R: 16, pd: 32, capR: 23, scale: 1, decel: 560, vMin: 250, vMax: 1320,
+      home: { x: 0, y: 0 }, pockets: [], balls: [], cue: null,
+      potted: 0, total: Q.ll.accounts.length, shotId: 0, shotPots: [],
+      raf: 0, last: 0, acc: 0, timers: [],
+      drag: null, aim: null, lastDir: { ux: 0, uy: -1 },
+      maxDrag: 120, maxPull: 46, stickL: 160, stickH: 6
+    };
+    pool = S;
+
+    S.cue = { el: cueEl, isCue: true, name: '', x: 0, y: 0, vx: 0, vy: 0, alive: true };
+    S.balls.push(S.cue);
+    [].forEach.call(sc.querySelectorAll('.pball2[data-acc]'), function (el) {
+      S.balls.push({ el: el, name: el.getAttribute('data-acc'), x: 0, y: 0, vx: 0, vy: 0, alive: true });
+    });
+
+    function after(ms, fn) { var id = setTimeout(fn, ms); S.timers.push(id); return id; }
+
+    function setDims(W, H) {
+      S.W = W; S.H = H;
+      S.R = Math.round(clampNum(Math.min(W, H) * 0.057, 12.5, 19) * 10) / 10;
+      S.pd = S.R * 2;
+      S.capR = S.R * 1.45;
+      S.scale = Math.min(W, H) / 335;
+      S.decel = 560 * S.scale;
+      S.vMin = 250 * S.scale; S.vMax = 1320 * S.scale;
+      S.maxDrag = Math.min(150, Math.max(70, H * 0.42));
+      S.maxPull = Math.min(56, Math.max(28, Math.min(W, H) * 0.13));
+      S.home = { x: W * 0.5, y: H * 0.765 };
+      S.pockets = [
+        { x: 0, y: 0 }, { x: W, y: 0 }, { x: 0, y: H * 0.5 },
+        { x: W, y: H * 0.5 }, { x: 0, y: H }, { x: W, y: H }
+      ];
+      felt.style.setProperty('--pr', S.R.toFixed(1) + 'px');
+      felt.style.setProperty('--pd', S.pd.toFixed(1) + 'px');
+      S.stickL = Math.round(clampNum(W * 0.30, 96, 140));
+      S.stickH = Math.round(clampNum(S.R * 0.52, 5, 9) * 10) / 10;
+      stickEl.style.width = S.stickL + 'px';
+      stickEl.style.height = S.stickH + 'px';
+    }
+
+    function tf(x, y) {
+      return 'translate3d(' + (x - S.R).toFixed(1) + 'px,' + (y - S.R).toFixed(1) + 'px,0)';
+    }
+    function draw(b) { b.el.style.transform = tf(b.x, b.y); }
+    function drawAll() { for (var i = 0; i < S.balls.length; i++) if (S.balls[i].alive) draw(S.balls[i]); }
+
+    /* 9 颗球摆成菱形，白球停在最下方 */
+    function rack() {
+      var d = 2 * S.R, hs = d * 1.012, vs = d * 0.866 * 1.012;
+      var cx = S.W * 0.5, cy = S.H * 0.365;
+      var rows = [1, 2, 3, 2, 1], k = 0;
+      rows.forEach(function (n, r) {
+        for (var j = 0; j < n; j++) {
+          var b = S.balls[k + 1];
+          b.x = cx + (j - (n - 1) / 2) * hs;
+          b.y = cy + (r - 2) * vs;
+          b.vx = 0; b.vy = 0; b.alive = true;
+          k++;
+        }
+      });
+      var c = S.cue;
+      c.x = S.home.x; c.y = S.home.y; c.vx = 0; c.vy = 0; c.alive = true;
+    }
+
+    function capText() {
+      var mob = root.clientWidth < 560, n = S.total;
+      if (S.phase === 'rolling') return mob ? '低发低效 · 球在滚动…' : '低发低效 · 球在台上滚动…';
+      if (S.cleared) return mob ? '低发低效 · 9/9 全部打进' : '低发低效 · 9 颗全部打进，可以重新摆球';
+      if (S.phase === 'settle') return mob ? ('低发低效 · 已进 ' + S.potted + '/' + n + ' · 白球归位…') : ('低发低效 · 已进 ' + S.potted + ' / ' + n + ' · 白球回到发球位…');
+      if (S.potted > 0) return mob ? ('低发低效 · 已进 ' + S.potted + '/' + n + ' · 再拖一次出杆') : ('低发低效 · 已进 ' + S.potted + ' / ' + n + ' · 拖住向后拉，松手出杆');
+      return mob ? '低发低效 · 按住后拉，松手出杆' : '低发低效 · 按住台面向后拉，松手出杆';
+    }
+
+    function setPhase(p) {
+      S.phase = p;
+      sc.classList.toggle('is-aim', p === 'aim');
+      sc.classList.toggle('is-rolling', p === 'rolling');
+      sc.classList.toggle('is-cleared', p === 'cleared');
+      capT.textContent = capText();
+    }
+
+    /* 球杆：停在白球后方，拉得越远退得越多 */
+    function updateStick() {
+      var c = S.cue, R = S.R;
+      var ux = S.aim ? S.aim.ux : S.lastDir.ux, uy = S.aim ? S.aim.uy : S.lastDir.uy;
+      var pull = S.aim ? S.aim.power * S.maxPull : 0;
+      var dist = R + R * 0.34 + pull;
+      var tx = c.x - ux * dist, ty = c.y - uy * dist;
+      var ang = Math.atan2(-uy, -ux);
+      stickEl.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + (ty - S.stickH / 2).toFixed(1) + 'px,0) rotate(' + ang.toFixed(4) + 'rad)';
+    }
+
+    /* 瞄准线：白球打到最近一颗球或库边为止 */
+    function rayHit(ux, uy) {
+      var c = S.cue, R = S.R, W = S.W, H = S.H, t = Infinity, hit = null;
+      if (ux > 1e-6) t = Math.min(t, (W - R - c.x) / ux);
+      else if (ux < -1e-6) t = Math.min(t, (R - c.x) / ux);
+      if (uy > 1e-6) t = Math.min(t, (H - R - c.y) / uy);
+      else if (uy < -1e-6) t = Math.min(t, (R - c.y) / uy);
+      var lim = 2 * R;
+      for (var i = 1; i < S.balls.length; i++) {
+        var b = S.balls[i]; if (!b.alive) continue;
+        var dx = b.x - c.x, dy = b.y - c.y, proj = dx * ux + dy * uy;
+        if (proj <= 0) continue;
+        var p2 = dx * dx + dy * dy - proj * proj;
+        if (p2 >= lim * lim) continue;
+        var tb = proj - Math.sqrt(lim * lim - p2);
+        if (tb >= 0 && tb < t) { t = tb; hit = b; }
+      }
+      if (!isFinite(t) || t < 0) t = 0;
+      return { t: t, ball: hit };
+    }
+
+    function showAim() {
+      if (!S.aim) { aimEl.classList.remove('on'); ghostEl.classList.remove('on'); return; }
+      var a = S.aim, c = S.cue, hit = rayHit(a.ux, a.uy);
+      aimEl.style.width = Math.max(0, hit.t).toFixed(1) + 'px';
+      aimEl.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0) rotate(' + Math.atan2(a.uy, a.ux).toFixed(4) + 'rad)';
+      aimEl.classList.add('on');
+      if (hit.ball) {
+        ghostEl.style.transform = 'translate3d(' + (c.x + a.ux * hit.t).toFixed(1) + 'px,' + (c.y + a.uy * hit.t).toFixed(1) + 'px,0)';
+        ghostEl.classList.add('on');
+      } else ghostEl.classList.remove('on');
+      updateStick();
+    }
+
+    /* ---------- 出杆与物理 ---------- */
+    function shoot(a) {
+      S.lastDir = { ux: a.ux, uy: a.uy };
+      S.shotId++;
+      S.shotPots = [];
+      var v = S.vMin + (S.vMax - S.vMin) * Math.pow(a.power, 1.08);
+      S.cue.vx = a.ux * v; S.cue.vy = a.uy * v;
+      updateStick();
+      S.last = 0; S.acc = 0;
+      setPhase('rolling');
+      if (!S.raf) S.raf = requestAnimationFrame(tick);
+    }
+
+    function anyMoving() {
+      for (var i = 0; i < S.balls.length; i++) {
+        var b = S.balls[i];
+        if (b.alive && (b.vx !== 0 || b.vy !== 0)) return true;
+      }
+      return false;
+    }
+
+    function potBall(b, pk) {
+      b.alive = false; b.vx = 0; b.vy = 0;
+      var el = b.el;
+      if (!b.isCue) {
+        S.potted++;
+        S.shotPots.push(b.name);
+        var keep = state.poolPot && state.poolPot.shot === S.shotId ? state.poolPot.i : 0;
+        state.poolPot = { shot: S.shotId, names: S.shotPots.slice(), i: Math.min(keep, S.shotPots.length - 1) };
+        renderPoolPots();
+      }
+      capT.textContent = capText();
+      if (reduce) { el.style.display = 'none'; return; }
+      try {
+        var R = S.R, x0 = b.x - R, y0 = b.y - R, x1 = pk.x - R, y1 = pk.y - R;
+        el.style.pointerEvents = 'none';
+        var an = el.animate([
+          { transform: 'translate3d(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px,0) scale(1)', opacity: 1 },
+          { transform: 'translate3d(' + (x0 * .45 + x1 * .55).toFixed(1) + 'px,' + (y0 * .45 + y1 * .55).toFixed(1) + 'px,0) scale(.68)', opacity: 1, offset: .55 },
+          { transform: 'translate3d(' + x1.toFixed(1) + 'px,' + y1.toFixed(1) + 'px,0) scale(.26)', opacity: 0 }
+        ], { duration: 330, easing: 'cubic-bezier(.5,.05,.72,.55)', fill: 'forwards' });
+        an.onfinish = function () {
+          if (!b.alive) el.style.display = 'none';
+          try { an.cancel(); } catch (_) {}
+        };
+      } catch (_) { el.style.display = 'none'; }
+    }
+
+    function step(dt) {
+      var R = S.R, W = S.W, H = S.H, dec = S.decel * dt, act = [], i, j;
+      for (i = 0; i < S.balls.length; i++) {
+        var b = S.balls[i]; if (!b.alive) continue;
+        if (b.vx !== 0 || b.vy !== 0) {
+          var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+          if (sp <= dec) { b.vx = 0; b.vy = 0; }
+          else { var k = (sp - dec) / sp; b.vx *= k; b.vy *= k; }
+          b.x += b.vx * dt; b.y += b.vy * dt;
+        }
+        act.push(b);
+      }
+      /* 库边反弹 */
+      for (i = 0; i < act.length; i++) {
+        var b1 = act[i];
+        if (b1.x < R) { b1.x = R; if (b1.vx < 0) b1.vx = -b1.vx * EW; }
+        else if (b1.x > W - R) { b1.x = W - R; if (b1.vx > 0) b1.vx = -b1.vx * EW; }
+        if (b1.y < R) { b1.y = R; if (b1.vy < 0) b1.vy = -b1.vy * EW; }
+        else if (b1.y > H - R) { b1.y = H - R; if (b1.vy > 0) b1.vy = -b1.vy * EW; }
+      }
+      /* 球与球的弹性碰撞（等质量，法向交换速度） */
+      var dmin = 2 * R, dmin2 = dmin * dmin;
+      for (var it = 0; it < 2; it++) {
+        for (i = 0; i < act.length; i++) {
+          var a = act[i];
+          for (j = i + 1; j < act.length; j++) {
+            var b2 = act[j];
+            var dx = b2.x - a.x, dy = b2.y - a.y, d2 = dx * dx + dy * dy;
+            if (d2 >= dmin2 || d2 < 1e-8) continue;
+            var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+            var ov = (dmin - d) / 2;
+            a.x -= nx * ov; a.y -= ny * ov; b2.x += nx * ov; b2.y += ny * ov;
+            var rvn = (b2.vx - a.vx) * nx + (b2.vy - a.vy) * ny;
+            if (rvn < 0) {
+              var jm = -(1 + EB) * rvn / 2;
+              a.vx -= jm * nx; a.vy -= jm * ny; b2.vx += jm * nx; b2.vy += jm * ny;
+            }
+          }
+        }
+      }
+      /* 袋口：球心进入袋口半径就算落袋 */
+      var cr2 = S.capR * S.capR;
+      for (i = 0; i < act.length; i++) {
+        var b3 = act[i]; if (!b3.alive) continue;
+        for (j = 0; j < S.pockets.length; j++) {
+          var pk = S.pockets[j], pdx = b3.x - pk.x, pdy = b3.y - pk.y;
+          if (pdx * pdx + pdy * pdy < cr2) { potBall(b3, pk); break; }
+        }
+      }
+    }
+
+    function tick(t) {
+      S.raf = 0;
+      if (S.phase !== 'rolling') return;
+      if (!S.last) S.last = t;
+      var dt = (t - S.last) / 1000; S.last = t;
+      if (dt < 0) dt = 0;
+      if (dt > 0.06) dt = 0.06;
+      S.acc += dt;
+      var steps = 0;
+      while (S.acc >= SUB && steps < 14) { S.acc -= SUB; step(SUB); steps++; }
+      if (S.acc > SUB) S.acc = 0;
+      drawAll();
+      if (!anyMoving()) { endShot(); return; }
+      S.raf = requestAnimationFrame(tick);
+    }
+
+    /* 场上停了：白球回到最下方原位，再交还击球权 */
+    function placeCueHome() {
+      var c = S.cue, el = c.el;
+      try { el.getAnimations().forEach(function (a) { a.cancel(); }); } catch (_) {}
+      c.x = S.home.x; c.y = S.home.y; c.vx = 0; c.vy = 0; c.alive = true;
+      el.style.display = '';
+      el.style.pointerEvents = '';
+      draw(c);
+    }
+    function popCue() {
+      if (reduce) return;
+      var c = S.cue, t0 = tf(c.x, c.y);
+      try {
+        c.el.animate([
+          { transform: t0 + ' scale(.5)', opacity: .1 },
+          { transform: t0 + ' scale(1.08)', opacity: 1, offset: .7 },
+          { transform: t0 + ' scale(1)', opacity: 1 }
+        ], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      } catch (_) {}
+    }
+    function finishReturn() {
+      if (S.potted >= S.total) {
+        S.cleared = true;
+        setPhase('cleared');
+        if (state.poolPot) renderPoolPots();
+        after(140, function () { try { resetEl.focus({ preventScroll: true }); } catch (_) {} });
+        return;
+      }
+      setPhase('aim');
+      updateStick();
+      if (state.poolPot) renderPoolPots();
+    }
+    function endShot() {
+      S.raf = 0;
+      drawAll();
+      setPhase('settle');
+      after(240, function () {
+        var c = S.cue;
+        var away = !c.alive || Math.hypot(c.x - S.home.x, c.y - S.home.y) > 0.6;
+        if (!away) { c.vx = 0; c.vy = 0; finishReturn(); return; }
+        if (reduce) { placeCueHome(); finishReturn(); return; }
+        if (c.alive) {
+          var t0 = tf(c.x, c.y);
+          var an = c.el.animate([
+            { transform: t0 + ' scale(1)', opacity: 1 },
+            { transform: t0 + ' scale(.45)', opacity: 0 }
+          ], { duration: 150, easing: 'cubic-bezier(.5,.05,.8,.4)', fill: 'forwards' });
+          an.onfinish = function () { placeCueHome(); popCue(); after(210, finishReturn); };
+        } else {
+          placeCueHome(); popCue(); after(220, finishReturn);
+        }
+      });
+    }
+
+    /* ---------- 指针：按住向后拉瞄准，松手出杆 ---------- */
+    function onDown(e) {
+      if (S.phase !== 'aim' || S.drag) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('.prs')) return;
+      S.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+      try { sc.setPointerCapture(e.pointerId); } catch (_) {}
+      sc.classList.add('is-drag');
+      if (e.preventDefault) e.preventDefault();
+    }
+    function onMove(e) {
+      if (!S.drag || e.pointerId !== S.drag.id) return;
+      var dx = S.drag.x0 - e.clientX, dy = S.drag.y0 - e.clientY;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 8) { if (S.aim) { S.aim = null; showAim(); } return; }
+      S.aim = { ux: dx / len, uy: dy / len, power: Math.min(1, len / S.maxDrag) };
+      showAim();
+    }
+    function onUp(e) {
+      if (!S.drag || e.pointerId !== S.drag.id) return;
+      S.drag = null;
+      sc.classList.remove('is-drag');
+      try { sc.releasePointerCapture(e.pointerId); } catch (_) {}
+      var a = S.aim; S.aim = null;
+      aimEl.classList.remove('on'); ghostEl.classList.remove('on');
+      if (a && a.power >= 0.055 && S.phase === 'aim') shoot(a);
+      else updateStick();
+    }
+    function onCancel(e) {
+      if (!S.drag || e.pointerId !== S.drag.id) return;
+      S.drag = null; S.aim = null;
+      sc.classList.remove('is-drag');
+      aimEl.classList.remove('on'); ghostEl.classList.remove('on');
+      updateStick();
+    }
+
+    function relayout() {
+      var W = felt.clientWidth, H = felt.clientHeight;
+      if (!W || !H || (W === S.W && H === S.H)) return;
+      var fx = S.W ? W / S.W : 1, fy = S.H ? H / S.H : 1;
+      setDims(W, H);
+      var R = S.R;
+      for (var i = 0; i < S.balls.length; i++) {
+        var b = S.balls[i]; if (!b.alive) continue;
+        if (b.isCue && S.phase === 'aim') { b.x = S.home.x; b.y = S.home.y; }
+        else { b.x = clampNum(b.x * fx, R, W - R); b.y = clampNum(b.y * fy, R, H - R); }
+        if (b.vx || b.vy) { var f = (fx + fy) / 2; b.vx *= f; b.vy *= f; }
+        draw(b);
+      }
+      if (S.drag || S.aim) {
+        S.drag = null; S.aim = null;
+        sc.classList.remove('is-drag');
+        aimEl.classList.remove('on'); ghostEl.classList.remove('on');
+      }
+      updateStick();
+      capT.textContent = capText();
+    }
+
+    /* 球局存档：切去别的象限再回来，球还在原位；只有清台后的“重新摆球”才重开 */
+    S.snapshot = function () {
+      var arr = [];
+      for (var i = 0; i < S.balls.length; i++) {
+        var b = S.balls[i];
+        arr.push({ alive: b.alive, fx: S.W ? b.x / S.W : 0.5, fy: S.H ? b.y / S.H : 0.5 });
+      }
+      return {
+        balls: arr, potted: S.potted, shotId: S.shotId, cleared: S.cleared,
+        pot: state.poolPot ? { shot: state.poolPot.shot, names: state.poolPot.names.slice(), i: state.poolPot.i } : null,
+        lastDir: { ux: S.lastDir.ux, uy: S.lastDir.uy }
+      };
+    };
+    S.relayout = relayout;
+    S.stop = function () {
+      if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0;
+      S.timers.forEach(clearTimeout); S.timers = [];
+      S.drag = null; S.aim = null;
+    };
+
+    var W0 = felt.clientWidth, H0 = felt.clientHeight;
+    if (!W0 || !H0) { pool = null; return; }
+    setDims(W0, H0);
+    if (llSave) {
+      var sv = llSave;
+      S.potted = sv.potted; S.shotId = sv.shotId; S.shotPots = []; S.cleared = !!sv.cleared;
+      if (sv.lastDir) S.lastDir = { ux: sv.lastDir.ux, uy: sv.lastDir.uy };
+      for (var si = 0; si < S.balls.length; si++) {
+        var sb = S.balls[si], sd = sv.balls[si] || { alive: false, fx: 0.5, fy: 0.5 };
+        sb.vx = 0; sb.vy = 0;
+        if (sb.isCue) { sb.alive = true; sb.x = S.home.x; sb.y = S.home.y; continue; }
+        sb.alive = !!sd.alive;
+        sb.x = clampNum((sd.fx || 0.5) * S.W, S.R, S.W - S.R);
+        sb.y = clampNum((sd.fy || 0.5) * S.H, S.R, S.H - S.R);
+        sb.el.style.display = sb.alive ? '' : 'none';
+        sb.el.style.pointerEvents = sb.alive ? '' : 'none';
+      }
+      drawAll();
+      updateStick();
+      setPhase(S.cleared ? 'cleared' : 'aim');
+      if (sv.pot && sv.pot.names.length) {
+        state.poolPot = { shot: sv.pot.shot, names: sv.pot.names.slice(), i: clampNum(sv.pot.i || 0, 0, sv.pot.names.length - 1) };
+        renderPoolPots();
+      }
+    } else {
+      rack();
+      drawAll();
+      updateStick();
+      setPhase('aim');
+    }
+
+    sc.addEventListener('pointerdown', onDown);
+    sc.addEventListener('pointermove', onMove);
+    sc.addEventListener('pointerup', onUp);
+    sc.addEventListener('pointercancel', onCancel);
+    resetEl.addEventListener('click', function (e) {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      if (S.phase !== 'cleared') return;
+      restartPool();
+    });
+  }
+
+  function restartPool() {
+    if (state.q !== 'll') return;
+    llSave = null;
+    showScene('ll', true);
+    renderSummary('ll');
   }
 
   function sceneHTML(id) {
@@ -299,7 +784,7 @@
   function renderIdle() {
     infoEl.innerHTML = '<div class="qi-body qi-idle">' +
       '<span class="qi-kicker">怎么玩</span>' +
-      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；再点任意头像，这里就换成它的数据。</p>' +
+      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、或把台球打进洞，这里就换成它的数据。</p>' +
       '<div class="qi-steps"><span><i>1</i>选象限</span><span><i>2</i>等画面亮起</span><span><i>3</i>点头像看明细</span></div>' +
     '</div>';
   }
@@ -316,7 +801,9 @@
         '<div><b>' + pct(g.tShare) + '</b><span>占全部阅读</span></div>' +
         '<div><b>' + fmtFull(Math.round(g.mean)) + '</b><span>组内篇均阅读</span></div>' +
       '</div>' +
-      '<p class="qi-hint">点一下上面任意头像，看单个号的明细 <span>→</span></p>' +
+      '<p class="qi-hint">' + (id === 'll'
+        ? '按住台面向后拉、松手出杆；进球后这里换成对应公众号的明细 <span>→</span>'
+        : '点一下上面任意头像，看单个号的明细 <span>→</span>') + '</p>' +
     '</div>';
   }
 
@@ -391,8 +878,13 @@
     capT.textContent = root.clientWidth < 560 ? t[1] : t[0];
   }
 
-  function showScene(id) {
+  function showScene(id, fresh) {
     clearTimers();
+    if (!fresh && pool && pool.snapshot) {
+      try { llSave = pool.snapshot(); } catch (_) {}
+    }
+    stopPool();
+    state.poolPot = null;
     capH.textContent = '';
     setCap(id);
     scenesEl.innerHTML = sceneHTML(id);
@@ -414,9 +906,11 @@
       }
     }
     if (id === 'hl') requestAnimationFrame(function () { requestAnimationFrame(layoutHands); });
+    if (id === 'll') startPool();
   }
 
   function selectQ(id) {
+    if (id === 'll' && state.q === 'll') return; /* 球局进行中：再点“低发低效”不重置，清台后才有“重新摆球” */
     state.q = id; state.acc = null;
     clearHover();
     [].forEach.call(keysEl, function (k) {
@@ -437,6 +931,7 @@
   });
 
   scenesEl.addEventListener('click', function (e) {
+    if (state.q === 'll') return; /* 台球桌上的球靠自己打进洞，不靠点击看头像 */
     var el = e.target.closest ? e.target.closest('[data-acc]') : null;
     if (!el || !state.q) return;
     var name = el.getAttribute('data-acc');
@@ -463,6 +958,15 @@
   scenesEl.addEventListener('focusout', function () { clearHover(); });
 
   infoEl.addEventListener('click', function (e) {
+    var pg = e.target.closest ? e.target.closest('[data-pg]') : null;
+    if (pg && state.q === 'll' && state.poolPot) {
+      var dir = +pg.getAttribute('data-pg');
+      state.poolPot.i += dir;
+      renderPoolPots();
+      var again = infoEl.querySelector('[data-pg="' + dir + '"]');
+      if (again) { try { again.focus({ preventScroll: true }); } catch (_) {} }
+      return;
+    }
     if (e.target.closest && e.target.closest('[data-back]')) {
       state.acc = null;
       markPicked(null);
@@ -488,6 +992,7 @@
       if (state.q === 'hl') layoutHands();
       else if (state.q === 'hh') layoutHh(true);
       else if (state.q === 'lh' && changed) { showScene('lh'); markPicked(state.acc); }
+      else if (state.q === 'll' && pool) pool.relayout();
     }, 160);
   }
   if (window.ResizeObserver) {
