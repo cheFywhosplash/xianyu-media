@@ -252,10 +252,12 @@
       var bx = W * (0.085 + 0.83 * i / (list.length - 1));
       var by = H * fracs[i];
       var col = HPAL[i % HPAL.length];
-      lines += '<line x1="' + tx.toFixed(1) + '" y1="' + ty.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '"/>' +
-        '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="2.4"/>';
+      var dl = 140 + i * 70;
+      var swx = (2.2 + (i % 3) * 1.1).toFixed(1), swr = ((i % 2 ? -1 : 1) * (1.15 + (i % 4) * 0.22)).toFixed(2), sw = (3.4 + (i % 5) * 0.42).toFixed(2);
+      lines += '<line x1="' + tx.toFixed(1) + '" y1="' + ty.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" pathLength="1" style="--dl:' + dl + 'ms"/>' +
+        '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="2.4" style="--dl:' + dl + 'ms"/>';
       balls += '<button class="hball' + (state.acc === a.name ? ' is-on' : '') + '" type="button" data-acc="' + esc(a.name) + '" aria-label="查看 ' + esc(a.name) + ' 的数据" ' +
-        'style="left:' + bx.toFixed(1) + 'px;top:' + by.toFixed(1) + 'px;--dx:' + (tx - bx).toFixed(1) + 'px;--dy:' + (ty - by).toFixed(1) + 'px;--dl:' + (140 + i * 70) + 'ms;--bc:' + col[0] + ';--bc2:' + col[1] + '">' +
+        'style="left:' + bx.toFixed(1) + 'px;top:' + by.toFixed(1) + 'px;--dx:' + (tx - bx).toFixed(1) + 'px;--dy:' + (ty - by).toFixed(1) + 'px;--dl:' + dl + 'ms;--sw:' + sw + 's;--swx:' + swx + 'px;--swr:' + swr + 'deg;--bc:' + col[0] + ';--bc2:' + col[1] + '">' +
         '<span class="hface"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span></button>';
     }
     var th = sc.querySelector('.threads');
