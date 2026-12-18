@@ -274,7 +274,104 @@
     pool = null;
   }
 
-  /* 台球信息框：本杆进球的号，一次进多个时可翻页 */
+  /* 进球信息框：把该号的样本数据展开成 主要内容 / 运营特征 / 典型样本 / 案例 */
+  var LOW_CASES = (window.DATA && window.DATA.cases) || [];
+  var LOW_NOTES = {
+    '今日逊克': '“早安逊克”一天一张图，构成了日更，却几乎不产生阅读；服务类内容占 32%，篇均 664 为全样本最低。'
+  };
+  function oneDp(x) { return (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
+  function lowCasesOf(name) {
+    for (var i = 0; i < LOW_CASES.length; i++) if (LOW_CASES[i].name === name) return LOW_CASES[i];
+    return null;
+  }
+  function typeRank(a) {
+    var arr = [], k;
+    for (k in a.types) if (a.types[k] > 0) arr.push({ t: k, n: a.types[k] });
+    arr.sort(function (x, y) { return y.n - x.n; });
+    return arr;
+  }
+  function lowExtra(a) {
+    var n = a.n, types = typeRank(a), top4 = types.slice(0, 4);
+    var maxT = top4.length ? top4[0].n : 1;
+    var top4Sum = top4.reduce(function (s, t) { return s + t.n; }, 0);
+    /* 主要内容：前四类做成占比条 */
+    var bars = '';
+    top4.forEach(function (t, i) {
+      var w = t.n / maxT * 100;
+      bars += '<span class="qtype' + (i === 0 ? ' is-top' : '') + '">' +
+        '<em>' + esc(t.t) + '</em>' +
+        '<i><s style="width:' + Math.max(8, w).toFixed(1) + '%"></s></i>' +
+        '<b><strong>' + t.n + '</strong> 篇 · ' + pct(t.n / n * 100) + '</b></span>';
+    });
+    var mainText = '样本 ' + n + ' 篇，排在最前的是' + top4.slice(0, 3).map(function (t) { return t.t; }).join('、') +
+      '；前四类合计 ' + top4Sum + ' 篇，占 ' + pct(top4Sum / n * 100) + '。';
+
+    /* 运营特征：节奏 / 取向 / 分布 */
+    var sr = a.spanRatio == null ? (a.span ? a.days / a.span : 1) : a.spanRatio;
+    var pace;
+    if (sr >= 0.85) {
+      pace = '<em>连续推送</em>样本期内 ' + a.span + ' 天有 ' + a.days + ' 天在更新，日均 ' + rateStr(a.rate) + ' 条。';
+    } else if (sr >= 0.5) {
+      pace = '<em>间歇推送</em>跨度 ' + a.span + ' 天，只在 ' + a.days + ' 天发了推文，日均 ' + rateStr(a.rate) + ' 条。';
+    } else {
+      pace = '<em>阵发式</em>跨度 ' + a.span + ' 天，仅 ' + a.days + ' 天有推送，发稿时一天 ' + rateStr(a.rate) + ' 条。';
+    }
+    var localTag = a.localShare >= 65 ? '本地指向强' : (a.localShare >= 45 ? '本地指向中等' : '本地指向偏弱');
+    var svcTag = a.svcShare >= 25 ? '重服务' : (a.svcShare >= 18 ? '有服务' : '轻服务');
+    var origTag = a.orig >= 10 ? '原创标注多' : (a.orig >= 2 ? '有原创标注' : '少原创标注');
+    var concTag = a.top10 >= 33 ? '依赖头部' : (a.top10 >= 28 ? '头部集中中等' : '阅读较均衡');
+    var tilt = '<em>' + localTag + ' · ' + svcTag + ' · ' + origTag + '</em>本地议题占 ' + pct(a.localShare) +
+      '、服务类占 ' + pct(a.svcShare) + '、原创标注 ' + oneDp(a.orig) + '%、点赞率 ' + oneDp(a.likeRate) + '%。';
+    var dist = '<em>' + concTag + '</em>前 10% 的推文拿走 ' + pct(a.top10) + ' 的阅读，其余 ' + pct(100 - a.top10) + ' 由长尾分走。';
+
+    /* 典型样本：中位、均值 */
+    var mm = a.mean / a.median;
+    var typ1 = '<b>典型一篇</b>中位阅读 ' + fmtFull(a.median) + '。';
+    typ1 += mm >= 1.3
+      ? '均值 ' + fmtFull(a.mean) + ' 比中位高 ' + pct((mm - 1) * 100) + '，是被少数爆款抬起来的。'
+      : '均值 ' + fmtFull(a.mean) + ' 与中位接近（' + oneDp(mm) + ' 倍），阅读分布相对均匀。';
+
+    /* 案例：有原文标题就上标题，没有就做头部 / 长尾对照 */
+    var cs = lowCasesOf(a.name), caseHtml = '';
+    if (cs && cs.top && cs.top.length) {
+      var tp = cs.top.slice().sort(function (x, y) { return y.r - x.r; })[0];
+      var lows = (cs.bottom || []).slice().sort(function (x, y) { return x.r - y.r; });
+      var lo = lows.length ? lows[0] : null;
+      caseHtml = '<div class="qcase">' +
+        '<div class="qcase-row"><i>爆款</i><span>《' + esc(tp.t) + '》</span><em>' + fmtFull(tp.r) + '</em></div>' +
+        (lo ? '<div class="qcase-row is-low"><i>低谷</i><span>《' + esc(lo.t) + '》</span><em>' + fmtFull(lo.r) + '</em></div>' : '') +
+        '</div>' +
+        (lo ? '<p class="qi-note">同一样本里最高与最低相差 ' + oneDp(tp.r / lo.r) + ' 倍。' + (LOW_NOTES[a.name] || '') + '</p>'
+            : (LOW_NOTES[a.name] ? '<p class="qi-note">' + LOW_NOTES[a.name] + '</p>' : ''));
+    } else {
+      var headN = Math.max(1, Math.round(n * 0.1)), tailN = n - headN;
+      var hAvg = a.total * a.top10 / 100 / headN;
+      var tAvg = tailN > 0 ? a.total * (1 - a.top10 / 100) / tailN : 0;
+      caseHtml = '<div class="qcase-2">' +
+        '<div class="qcase-box"><span>头部 · 前 10% 的 ' + headN + ' 篇</span><b>' + fmtFull(Math.round(hAvg)) + '</b><small>篇均阅读 · 拿走 ' + pct(a.top10) + ' 的阅读</small></div>' +
+        '<div class="qcase-box"><span>长尾 · 其余 ' + tailN + ' 篇</span><b>' + fmtFull(Math.round(tAvg)) + '</b><small>篇均阅读 · 分走 ' + pct(100 - a.top10) + ' 的阅读</small></div>' +
+        '</div>' +
+        '<p class="qi-note">最高单篇 ' + fmtFull(a.max) + '，约为长尾篇均的 ' + oneDp(a.max / tAvg) + ' 倍；该号样本未收录原文标题，案例以头部与长尾对照呈现。</p>';
+    }
+
+    return '<div class="pool-extra">' +
+      '<div class="qi-sec"><h4>主要内容</h4><div class="qtype-list">' + bars + '</div><p class="qi-note">' + mainText + '</p></div>' +
+      '<div class="qi-cols">' +
+        '<div class="qi-sec"><h4>运营特征</h4><ul class="qfeat">' +
+          '<li><b>节奏</b>' + pace + '</li>' +
+          '<li><b>取向</b>' + tilt + '</li>' +
+          '<li><b>分布</b>' + dist + '</li>' +
+        '</ul></div>' +
+        '<div class="qi-sec"><h4>典型样本</h4><ul class="qfeat">' +
+          '<li>' + typ1 + '</li>' +
+          '<li><b>最高单篇</b>' + fmtFull(a.max) + ' 阅读，约为中位一篇的 ' + oneDp(a.max / a.median) + ' 倍。</li>' +
+          '<li><b>样本量</b>抓取 ' + n + ' 篇，中位 ' + fmtFull(a.median) + '、均值 ' + fmtFull(a.mean) + '。</li>' +
+        '</ul></div>' +
+      '</div>' +
+      '<div class="qi-sec"><h4>案例' + (cs ? '' : ' · 头部与长尾') + '</h4>' + caseHtml + '</div>' +
+    '</div>';
+  }
+
   function renderPoolPots() {
     var pot = state.poolPot;
     if (!pot || !pot.names.length) return;
@@ -308,6 +405,7 @@
         '<div><b>' + fmt(a.total) + '</b><span>样本总阅读</span></div>' +
         '<div><b>' + pct(a.total / g.total * 100) + '</b><span>占本组阅读</span></div>' +
       '</div>' +
+      lowExtra(a) +
       '<p class="qi-hint">' + hint + '</p>' +
     '</div>';
   }
@@ -327,7 +425,7 @@
       '<div class="ptable"><div class="pfelt">' +
         '<i class="ppk p-tl"></i><i class="ppk p-tr"></i><i class="ppk p-ml"></i><i class="ppk p-mr"></i><i class="ppk p-bl"></i><i class="ppk p-br"></i>' +
         '<span class="pball2 is-cue" aria-hidden="true"></span>' + out +
-        '<div class="paim" aria-hidden="true"></div><span class="pghost" aria-hidden="true"></span>' +
+        '<div class="paim" aria-hidden="true"></div><div class="paim2" aria-hidden="true"></div><div class="paim3" aria-hidden="true"></div><span class="pghost" aria-hidden="true"></span>' +
         '<div class="pcue" aria-hidden="true"></div>' +
       '</div></div>' +
       '<div class="pclear">' +
@@ -345,14 +443,16 @@
     var felt = sc.querySelector('.pfelt');
     var cueEl = sc.querySelector('.pball2.is-cue');
     var aimEl = sc.querySelector('.paim'), ghostEl = sc.querySelector('.pghost'), stickEl = sc.querySelector('.pcue');
+    var aim2El = sc.querySelector('.paim2'), aim3El = sc.querySelector('.paim3');
+    var pkEls = sc.querySelectorAll('.ppk');
     var resetEl = sc.querySelector('.prs');
     var EW = 0.84, EB = 0.95, SUB = 1 / 240;
 
     var S = {
-      sc: sc, phase: 'aim', cleared: false,
+      sc: sc, felt: felt, phase: 'aim', cleared: false,
       W: 0, H: 0, R: 16, pd: 32, capR: 23, scale: 1, decel: 560, vMin: 250, vMax: 1320,
       home: { x: 0, y: 0 }, pockets: [], balls: [], cue: null,
-      potted: 0, total: Q.ll.accounts.length, shotId: 0, shotPots: [],
+      potted: 0, total: Q.ll.accounts.length, shotId: 0, shotPots: [], pops: [],
       raf: 0, last: 0, acc: 0, timers: [],
       drag: null, aim: null, lastDir: { ux: 0, uy: -1 },
       maxDrag: 120, maxPull: 46, stickL: 160, stickH: 6
@@ -371,7 +471,7 @@
       S.W = W; S.H = H;
       S.R = Math.round(clampNum(Math.min(W, H) * 0.057, 12.5, 19) * 10) / 10;
       S.pd = S.R * 2;
-      S.capR = S.R * 1.45;
+      S.capR = S.R * 1.8; /* 进洞判定比袋口视觉半径（1.45R）再宽一点，边缘擦袋也能落袋 */
       S.scale = Math.min(W, H) / 335;
       S.decel = 560 * S.scale;
       S.vMin = 250 * S.scale; S.vMax = 1320 * S.scale;
@@ -463,15 +563,80 @@
       return { t: t, ball: hit };
     }
 
+    /* 辅助线：从某点沿方向追一条射线，碰库边 / 其他球 / 进袋为止 */
+    function trace(ox, oy, ux, uy, skip, skipCue) {
+      var R = S.R, W = S.W, H = S.H, t = Infinity, hit = null, pot = -1, i, j;
+      if (ux > 1e-6) t = Math.min(t, (W - R - ox) / ux);
+      else if (ux < -1e-6) t = Math.min(t, (R - ox) / ux);
+      if (uy > 1e-6) t = Math.min(t, (H - R - oy) / uy);
+      else if (uy < -1e-6) t = Math.min(t, (R - oy) / uy);
+      var lim = 2 * R, lim2 = lim * lim;
+      for (i = 0; i < S.balls.length; i++) {
+        var b = S.balls[i];
+        if (!b.alive || b === skip || (skipCue && b.isCue)) continue;
+        var dx = b.x - ox, dy = b.y - oy, proj = dx * ux + dy * uy;
+        if (proj <= 0) continue;
+        var p2 = dx * dx + dy * dy - proj * proj;
+        if (p2 >= lim2) continue;
+        var tb = proj - Math.sqrt(lim2 - p2);
+        if (tb >= 0 && tb < t) { t = tb; hit = b; pot = -1; }
+      }
+      var cr2 = S.capR * S.capR;
+      for (j = 0; j < S.pockets.length; j++) {
+        var pk = S.pockets[j], pdx = pk.x - ox, pdy = pk.y - oy, pp = pdx * ux + pdy * uy;
+        if (pp <= 0) continue;
+        var q2 = pdx * pdx + pdy * pdy - pp * pp;
+        if (q2 >= cr2) continue;
+        var tp = pp - Math.sqrt(cr2 - q2);
+        if (tp >= 0 && tp < t) { t = tp; hit = null; pot = j; }
+      }
+      if (!isFinite(t) || t < 0) t = 0;
+      return { t: t, ball: hit, pot: pot };
+    }
+
+    function setAimLine(el, x, y, ux, uy, len) {
+      el.style.width = Math.max(0, len).toFixed(1) + 'px';
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + Math.atan2(uy, ux).toFixed(4) + 'rad)';
+    }
+
+    function clearAimFx() {
+      aim2El.classList.remove('on', 'is-pot');
+      aim3El.classList.remove('on', 'is-pot');
+      for (var i = 0; i < pkEls.length; i++) pkEls[i].classList.remove('is-hint');
+    }
+
     function showAim() {
+      clearAimFx();
       if (!S.aim) { aimEl.classList.remove('on'); ghostEl.classList.remove('on'); return; }
       var a = S.aim, c = S.cue, hit = rayHit(a.ux, a.uy);
-      aimEl.style.width = Math.max(0, hit.t).toFixed(1) + 'px';
-      aimEl.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0) rotate(' + Math.atan2(a.uy, a.ux).toFixed(4) + 'rad)';
+      setAimLine(aimEl, c.x, c.y, a.ux, a.uy, hit.t);
       aimEl.classList.add('on');
       if (hit.ball) {
-        ghostEl.style.transform = 'translate3d(' + (c.x + a.ux * hit.t).toFixed(1) + 'px,' + (c.y + a.uy * hit.t).toFixed(1) + 'px,0)';
+        /* 白球碰到目标球时球心的位置（幽灵圈） */
+        var hx = c.x + a.ux * hit.t, hy = c.y + a.uy * hit.t;
+        ghostEl.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + hy.toFixed(1) + 'px,0)';
         ghostEl.classList.add('on');
+        /* 被撞球的去向：沿两球心连线，追到库边 / 下一颗球 / 袋口 */
+        var nx = hit.ball.x - hx, ny = hit.ball.y - hy, nl = Math.sqrt(nx * nx + ny * ny) || 1;
+        nx /= nl; ny /= nl;
+        var tr = trace(hit.ball.x, hit.ball.y, nx, ny, hit.ball, true);
+        if (tr.t > 2) {
+          setAimLine(aim2El, hit.ball.x, hit.ball.y, nx, ny, tr.t);
+          aim2El.classList.add('on');
+          if (tr.pot >= 0) {
+            aim2El.classList.add('is-pot');
+            if (pkEls[tr.pot]) pkEls[tr.pot].classList.add('is-hint');
+          }
+        }
+        /* 白球撞后的切线方向（薄擦时几乎沿切线滑走） */
+        var dot = a.ux * nx + a.uy * ny;
+        var tx = a.ux - dot * nx, ty = a.uy - dot * ny, tl = Math.sqrt(tx * tx + ty * ty);
+        if (tl > 0.02) {
+          tx /= tl; ty /= tl;
+          var tr2 = trace(hx, hy, tx, ty, hit.ball, true);
+          var l2 = Math.min(tr2.t, Math.min(S.W, S.H) * 0.55);
+          if (l2 > 3) { setAimLine(aim3El, hx, hy, tx, ty, l2); aim3El.classList.add('on'); if (tr2.pot >= 0) aim3El.classList.add('is-pot'); }
+        }
       } else ghostEl.classList.remove('on');
       updateStick();
     }
@@ -497,6 +662,30 @@
       return false;
     }
 
+    /* 进球名牌：在袋口内侧蹦出一个写着公众号名的牌子，闪两下后渐隐 */
+    function showPotPop(b, pk) {
+      var R = S.R, W = S.W, H = S.H, feltEl = S.felt;
+      if (!feltEl) return;
+      var ox = pk.x <= 0.5 ? 1 : (pk.x >= W - 0.5 ? -1 : 0);
+      var oy = pk.y <= 0.5 ? 1 : (pk.y >= H - 0.5 ? -1 : 0);
+      var px, py;
+      if (oy === 0) { px = pk.x + ox * (R * 7.4); py = pk.y; }
+      else { px = pk.x + ox * (R * 5.2); py = pk.y + oy * (R * 5.2); }
+      var mx = Math.min(74, W * 0.3), my = 26;
+      px = clampNum(px, mx, W - mx);
+      py = clampNum(py, my, H - my);
+      var pop = document.createElement('div');
+      pop.className = 'ppotpop';
+      pop.style.left = px.toFixed(1) + 'px';
+      pop.style.top = py.toFixed(1) + 'px';
+      pop.innerHTML = '<i>进球</i><b>' + esc(b.name) + '</b>';
+      feltEl.appendChild(pop);
+      var gone = false;
+      function rm() { if (gone) return; gone = true; if (pop.parentNode) pop.parentNode.removeChild(pop); }
+      S.pops.push(rm);
+      after(reduce ? 1000 : 1650, rm);
+    }
+
     function potBall(b, pk) {
       b.alive = false; b.vx = 0; b.vy = 0;
       var el = b.el;
@@ -506,6 +695,7 @@
         var keep = state.poolPot && state.poolPot.shot === S.shotId ? state.poolPot.i : 0;
         state.poolPot = { shot: S.shotId, names: S.shotPots.slice(), i: Math.min(keep, S.shotPots.length - 1) };
         renderPoolPots();
+        showPotPop(b, pk);
       }
       capT.textContent = capText();
       if (reduce) { el.style.display = 'none'; return; }
@@ -670,6 +860,7 @@
       try { sc.releasePointerCapture(e.pointerId); } catch (_) {}
       var a = S.aim; S.aim = null;
       aimEl.classList.remove('on'); ghostEl.classList.remove('on');
+      clearAimFx();
       if (a && a.power >= 0.055 && S.phase === 'aim') shoot(a);
       else updateStick();
     }
@@ -678,6 +869,7 @@
       S.drag = null; S.aim = null;
       sc.classList.remove('is-drag');
       aimEl.classList.remove('on'); ghostEl.classList.remove('on');
+      clearAimFx();
       updateStick();
     }
 
@@ -698,6 +890,7 @@
         S.drag = null; S.aim = null;
         sc.classList.remove('is-drag');
         aimEl.classList.remove('on'); ghostEl.classList.remove('on');
+        clearAimFx();
       }
       updateStick();
       capT.textContent = capText();
@@ -721,6 +914,9 @@
       if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0;
       S.timers.forEach(clearTimeout); S.timers = [];
       S.drag = null; S.aim = null;
+      clearAimFx();
+      S.pops.forEach(function (rm) { try { rm(); } catch (_) {} });
+      S.pops = [];
     };
 
     var W0 = felt.clientWidth, H0 = felt.clientHeight;
@@ -802,7 +998,7 @@
         '<div><b>' + fmtFull(Math.round(g.mean)) + '</b><span>组内篇均阅读</span></div>' +
       '</div>' +
       '<p class="qi-hint">' + (id === 'll'
-        ? '按住台面向后拉、松手出杆；进球后这里换成对应公众号的明细 <span>→</span>'
+        ? '按住台面向后拉，辅助线会标出白球与被撞球的去向；进球后这里换成对应公众号的画像 <span>→</span>'
         : '点一下上面任意头像，看单个号的明细 <span>→</span>') + '</p>' +
     '</div>';
   }
