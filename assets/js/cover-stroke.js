@@ -2,7 +2,8 @@
    主标题先沿轮廓描边成型，停顿一下再填充；随后轮到副标题。
    描边阶段带金色外发光，填充成型后光晕归零。
    「有人看」三字改用毛笔字体（InkBrush 子集），重墨飞白质感；
-   落墨后从笔画间持续吹散出大片墨尘、墨丝、墨块与淡墨雾，向右飘散渐隐。 */
+   落墨后像被风横着吹：从每个笔画右缘持续拉出水平墨丝、长墨痕、
+   细尘与碎屑（带横向拖影），平行向右飘散渐隐。 */
 (function () {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) return;
@@ -26,10 +27,11 @@
 
   /* 墨色（浅底上的"墨"：赭墨） */
   var INK = {
-    deep: '118,53,7',
-    main: '156,75,9',
-    warm: '184,98,16',
-    light: '214,140,48'
+    deep: '110,48,6',
+    main: '150,72,10',
+    warm: '186,100,18',
+    light: '216,142,52',
+    pale: '226,168,92'
   };
 
   function fontOf(cs) {
@@ -224,7 +226,36 @@
     setT(c, g);
     c.clearRect(-g.padL, -g.padY, g.W + g.padL + g.padR, g.H + g.padY * 2);
     paintInk(c, g, it);
+    it.edges = inkEdges(g, it);
     it.motes = makeMotes(it);
+  }
+
+  /* 沿每一行扫描笔画最右缘：风从这些边上吹出去，墨迹自然成横向的带 */
+  function inkEdges(g, it) {
+    var lay = it.layer, dpr = g.dpr, out = [];
+    var c = lay.getContext('2d');
+    var x0 = Math.max(0, Math.floor((it.x - g.padL) * dpr));
+    var x1 = Math.min(lay.width, Math.ceil((it.x + it.w + it.bfs * .24 + g.padL) * dpr));
+    var y0 = Math.max(0, Math.floor((it.y - it.bfs * .72 + g.padY) * dpr));
+    var y1 = Math.min(lay.height, Math.ceil((it.y + it.bfs * .66 + g.padY) * dpr));
+    if (x1 - x0 < 2 || y1 - y0 < 2) return out;
+    var data;
+    try { data = c.getImageData(x0, y0, x1 - x0, y1 - y0).data; } catch (e) { return out; }
+    var w = x1 - x0, h = y1 - y0;
+    var stepY = Math.max(2, Math.round(it.bfs * .026 * dpr));
+    for (var yy = 0; yy < h; yy += stepY) {
+      var row = yy * w * 4, found = -1;
+      for (var xx = w - 1; xx >= 0; xx--) {
+        if (data[row + xx * 4 + 3] > 72) { found = xx; break; }
+      }
+      if (found >= 0 && found < w - 1) {
+        out.push({
+          x: (x0 + found) / dpr - g.padL,
+          y: (y0 + yy) / dpr - g.padY
+        });
+      }
+    }
+    return out;
   }
 
   function paintInk(c, g, it) {
@@ -283,74 +314,105 @@
     c.restore();
   }
 
-  /* 飞墨：细尘 + 墨丝 + 淡墨雾 + 碎墨块，像被风从字上吹向右边 */
+  /* 飞墨：像参考图那样被风横向吹散 —— 墨丝 / 长墨痕 / 细尘 / 碎屑 / 淡墨雾 */
   function makeMotes(it) {
-    var r = rng(8821), fs = it.bfs, m = { dust: [], streaks: [], puffs: [], flakes: [] };
+    var r = rng(8821), fs = it.bfs, m = { dust: [], streaks: [], smears: [], smudges: [], puffs: [], specks: [] };
     var i, o;
     // 墨粒粗细随字号缩放，小屏上不至于糊住笔画
     var sz = Math.max(.58, Math.min(1.12, fs / 122));
+    var edges = it.edges && it.edges.length ? it.edges : null;
 
-    function start() {
-      // 起点落在字的笔画范围内（偏右半），纵向按三角分布聚在中线附近
-      var tx = .30 + Math.pow(r(), .74) * .76;
+    // 起点：贴在笔画右缘（或极靠近），纵向只在边缘那一行上下轻微散开
+    function start(inset) {
+      var e = edges ? edges[Math.min(edges.length - 1, Math.floor(r() * edges.length))]
+        : { x: it.x + it.w * (.35 + r() * .65), y: it.y + (r() + r() - 1) * fs * .34 };
       return {
-        x: it.x + it.w * tx,
-        y: it.y + (r() + r() - 1) * fs * .52
+        x: e.x - (inset == null ? r() * r() * .10 : inset) * fs + (r() - .5) * fs * .04,
+        y: e.y + (r() + r() - 1) * fs * .032
       };
-    }
-    function flow(reach, flat) {
-      // 整体朝右，带一点上下散开；垂直位移略压扁，形成宽而低的尘带
-      var ang = (r() + r() - 1) * .46;
-      return { vx: Math.cos(ang) * reach, vy: Math.sin(ang) * reach * flat };
     }
 
-    for (i = 0; i < 420; i++) {
-      var s0 = start(), reach = fs * (.22 + Math.pow(r(), 1.4) * 2.2), fl = flow(reach, .54);
+    // 1) 墨丝：贴着字边拉出细短/细长的横丝，头部亮、向后渐隐
+    for (i = 0; i < 158; i++) {
+      var s2 = start(), shortS = r() < .40;
+      var reach2 = fs * (shortS ? (.22 + r() * .56) : (.55 + Math.pow(r(), 1.45) * 2.6));
       o = {
-        bx: s0.x, by: s0.y, vx: fl.vx, vy: fl.vy,
-        r: (.48 + Math.pow(r(), 2.0) * 1.85) * sz,
-        a: .42 + r() * .52,
-        p: r(), s: .15 + r() * .32,
-        wob: r() * 6.283, ws: .8 + r() * 1.6, wa: .6 + r() * 2.2,
-        c: r() < .10 ? INK.light : (r() < .34 ? INK.warm : (r() < .6 ? INK.main : INK.deep))
-      };
-      m.dust.push(o);
-    }
-    for (i = 0; i < 34; i++) {
-      var s1 = start(), reach1 = fs * (.35 + Math.pow(r(), 1.3) * 2.0), fl1 = flow(reach1, .5);
-      o = {
-        bx: s1.x, by: s1.y, vx: fl1.vx, vy: fl1.vy,
-        r: (1.0 + r() * 2.1) * sz,
-        a: .46 + r() * .46,
-        p: r(), s: .13 + r() * .24,
-        rot: r() * 6.283, vr: (r() - .5) * 1.6,
-        wob: r() * 6.283, ws: .6 + r() * 1.2, wa: 1 + r() * 2.4,
-        c: r() < .4 ? INK.deep : (r() < .62 ? INK.main : INK.warm)
-      };
-      m.flakes.push(o);
-    }
-    for (i = 0; i < 58; i++) {
-      var s2 = start(), reach2 = fs * (.45 + Math.pow(r(), 1.25) * 2.15), fl2 = flow(reach2, .42);
-      o = {
-        bx: s2.x, by: s2.y, vx: fl2.vx, vy: fl2.vy,
-        len: fs * (.18 + r() * .5),
-        w: (.6 + r() * 1.35) * sz,
-        a: .10 + r() * .16,
-        p: r(), s: .17 + r() * .28,
-        bend: (r() - .5) * fs * .16,
-        wob: r() * 6.283, ws: .6 + r() * 1.1, wa: 1.2 + r() * 2.6,
-        c: r() < .28 ? INK.deep : (r() < .5 ? INK.main : INK.warm)
+        bx: s2.x, by: s2.y,
+        vx: reach2 * (.92 + r() * .16),
+        vy: (r() + r() - 1) * fs * (shortS ? .04 : .085),
+        len: fs * (shortS ? (.20 + r() * .36) : (.46 + Math.pow(r(), 1.45) * 2.0)),
+        w: (.55 + r() * r() * 2.1) * sz,
+        a: shortS ? (.34 + r() * .36) : (.18 + r() * .28),
+        p: r(), s: .15 + r() * .23,
+        c: r() < .14 ? INK.pale : (r() < .46 ? INK.light : (r() < .80 ? INK.warm : INK.main))
       };
       m.streaks.push(o);
     }
-    for (i = 0; i < 16; i++) {
-      var s3 = start(), reach3 = fs * (.5 + Math.pow(r(), 1.2) * 1.8), fl3 = flow(reach3, .45);
+    // 2) 长墨痕：极细极淡的横向长丝，拉出"风的线条"
+    for (i = 0; i < 52; i++) {
+      var s4 = start();
       o = {
-        bx: s3.x, by: s3.y, vx: fl3.vx, vy: fl3.vy,
-        r: fs * (.12 + r() * .22),
-        a: .07 + r() * .075,
-        p: r(), s: .07 + r() * .09,
-        wob: r() * 6.283, ws: .5 + r() * .8
+        bx: s4.x, by: s4.y,
+        vx: fs * (.9 + Math.pow(r(), 1.2) * 2.55),
+        vy: (r() + r() - 1) * fs * .04,
+        len: fs * (1.15 + Math.pow(r(), 1.3) * 2.35),
+        w: (.5 + r() * .85) * sz,
+        a: .085 + r() * .105,
+        p: r(), s: .07 + r() * .10,
+        c: r() < .34 ? INK.light : (r() < .72 ? INK.warm : INK.main)
+      };
+      m.smears.push(o);
+    }
+    // 3) 细尘：小而亮的颗粒，越向右越被拉成短横点
+    for (i = 0; i < 430; i++) {
+      var s0 = start(), reach = fs * (.22 + Math.pow(r(), 1.7) * 2.65);
+      o = {
+        bx: s0.x, by: s0.y,
+        vx: reach * (.9 + r() * .2),
+        vy: (r() + r() - 1) * fs * (.028 + .08 * r()),
+        r: (.34 + Math.pow(r(), 2.2) * 1.4) * sz,
+        a: .42 + r() * .54,
+        p: r(), s: .13 + r() * .26,
+        c: r() < .16 ? INK.pale : (r() < .46 ? INK.light : (r() < .80 ? INK.warm : INK.main))
+      };
+      m.dust.push(o);
+    }
+    // 4) 碎屑：被撕下来的小墨片，不翻滚，略横向拉长
+    for (i = 0; i < 22; i++) {
+      var s1 = start(), reach1 = fs * (.4 + Math.pow(r(), 1.3) * 2.15);
+      o = {
+        bx: s1.x, by: s1.y, vx: reach1, vy: (r() + r() - 1) * fs * .085,
+        r: (1.0 + r() * 1.9) * sz,
+        a: .30 + r() * .38,
+        p: r(), s: .12 + r() * .17,
+        rot: (r() - .5) * .85,
+        c: r() < .34 ? INK.deep : (r() < .64 ? INK.main : INK.warm)
+      };
+      m.specks.push(o);
+    }
+    // 4b) 拖痕：较粗的软墨拖抹，像笔锋被风扯开的一道道抹痕
+    for (i = 0; i < 34; i++) {
+      var s5 = start();
+      o = {
+        bx: s5.x, by: s5.y,
+        vx: fs * (.42 + Math.pow(r(), 1.3) * 1.95),
+        vy: (r() + r() - 1) * fs * .05,
+        len: fs * (.34 + Math.pow(r(), 1.4) * 1.35),
+        w: (1.5 + r() * 2.3) * sz,
+        a: .10 + r() * .15,
+        p: r(), s: .12 + r() * .16,
+        c: r() < .26 ? INK.pale : (r() < .58 ? INK.light : (r() < .84 ? INK.warm : INK.main))
+      };
+      m.smudges.push(o);
+    }
+    // 5) 淡墨雾：横向拉长的薄雾，垫在最后面
+    for (i = 0; i < 18; i++) {
+      var s3 = start(), reach3 = fs * (.5 + Math.pow(r(), 1.2) * 2.0);
+      o = {
+        bx: s3.x, by: s3.y, vx: reach3, vy: (r() + r() - 1) * fs * .07,
+        r: fs * (.09 + r() * .18),
+        a: .06 + r() * .06,
+        p: r(), s: .06 + r() * .07
       };
       m.puffs.push(o);
     }
@@ -378,83 +440,136 @@
     if (k <= 0 || !g.hasMotes) return;
     var t = now / 1000;
     ctx.save();
-    var puff = puffSprite('176,86,14');
+    ctx.lineCap = 'round';
+    var puff = puffSprite('208,138,52');
     for (var b = 0; b < g.brushItems.length; b++) {
       var it = g.brushItems[b], m = it.motes;
       if (!m) continue;
       var i, o, ph, ease, x, y, al;
 
-      // 1) 淡墨雾
+      // 1) 淡墨雾（横向椭圆薄雾）
       for (i = 0; i < m.puffs.length; i++) {
         o = m.puffs[i];
         ph = (o.p + t * o.s) % 1;
         ease = Math.sin(Math.PI * ph);
         al = o.a * ease * k;
-        if (al <= .005) continue;
-        x = o.bx + o.vx * ph + Math.sin(t * o.ws + o.wob) * o.r * .25;
+        if (al <= .004) continue;
+        x = o.bx + o.vx * ph;
         y = o.by + o.vy * ph;
-        var R = o.r * (.8 + 1.3 * ph);
+        var R = o.r * (.8 + 1.25 * ph);
         ctx.globalAlpha = al;
-        ctx.drawImage(puff, x - R, y - R * .82, R * 2, R * 1.64);
+        ctx.drawImage(puff, x - R * 2.05, y - R * .62, R * 4.1, R * 1.24);
       }
 
-      // 2) 墨丝（被风拉长的细线）
-      ctx.lineCap = 'round';
-      for (i = 0; i < m.streaks.length; i++) {
-        o = m.streaks[i];
+      // 2) 长墨痕（极细横向长丝，头亮尾隐）
+      ctx.globalAlpha = 1;
+      for (i = 0; i < m.smears.length; i++) {
+        o = m.smears[i];
         ph = (o.p + t * o.s) % 1;
-        ease = Math.pow(1 - ph, .5) * Math.min(1, ph / .08);
+        ease = Math.pow(1 - ph, .55) * Math.min(1, ph / .10);
         al = o.a * ease * k;
-        if (al <= .006) continue;
-        x = o.bx + o.vx * ph + Math.sin(t * o.ws + o.wob) * o.wa * (.4 + ph);
-        y = o.by + o.vy * ph + Math.cos(t * o.ws * .8 + o.wob) * o.wa * .5 * ph;
-        var len = o.len * (.55 + .85 * ph);
-        ctx.globalAlpha = al;
-        ctx.strokeStyle = 'rgb(' + o.c + ')';
-        ctx.lineWidth = o.w;
+        if (al <= .004) continue;
+        var shx = o.bx + o.vx * ph;
+        var sy = o.by + o.vy * ph;
+        var stl = o.len * (.40 + .95 * ph);
+        var stx = shx - stl;
+        var sg = ctx.createLinearGradient(stx, 0, shx, 0);
+        sg.addColorStop(0, 'rgba(' + o.c + ',0)');
+        sg.addColorStop(.62, 'rgba(' + o.c + ',' + (al * .5).toFixed(3) + ')');
+        sg.addColorStop(1, 'rgba(' + o.c + ',' + al.toFixed(3) + ')');
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = o.w * (1 - .3 * ph);
         ctx.beginPath();
-        ctx.moveTo(x - len * .5, y);
-        ctx.quadraticCurveTo(x, y + o.bend * (0.4 + ph), x + len * .5, y + o.bend * .3);
+        ctx.moveTo(stx, sy);
+        ctx.lineTo(shx, sy);
         ctx.stroke();
       }
 
-      // 3) 细尘
+      // 2b) 拖痕（较粗的软抹痕）
+      for (i = 0; i < m.smudges.length; i++) {
+        o = m.smudges[i];
+        ph = (o.p + t * o.s) % 1;
+        ease = Math.pow(1 - ph, .75) * Math.min(1, ph / .12);
+        al = o.a * ease * k;
+        if (al <= .006) continue;
+        var mhx = o.bx + o.vx * ph;
+        var mhy = o.by + o.vy * ph;
+        var mtl = o.len * (.5 + .8 * ph);
+        var mtx = mhx - mtl;
+        var mg = ctx.createLinearGradient(mtx, 0, mhx, 0);
+        mg.addColorStop(0, 'rgba(' + o.c + ',0)');
+        mg.addColorStop(.45, 'rgba(' + o.c + ',' + (al * .42).toFixed(3) + ')');
+        mg.addColorStop(.82, 'rgba(' + o.c + ',' + (al * .9).toFixed(3) + ')');
+        mg.addColorStop(1, 'rgba(' + o.c + ',0)');
+        ctx.strokeStyle = mg;
+        ctx.lineWidth = Math.max(.8, o.w * (1 - .25 * ph));
+        ctx.beginPath();
+        ctx.moveTo(mtx, mhy);
+        ctx.lineTo(mhx, mhy);
+        ctx.stroke();
+      }
+
+      // 3) 墨丝（主线：头在右、尾拖向左，随时间拉长变淡）
+      for (i = 0; i < m.streaks.length; i++) {
+        o = m.streaks[i];
+        ph = (o.p + t * o.s) % 1;
+        ease = Math.pow(1 - ph, .62) * Math.min(1, ph / .09);
+        al = o.a * ease * k;
+        if (al <= .006) continue;
+        var hx = o.bx + o.vx * ph;
+        var hy = o.by + o.vy * ph;
+        var tl = o.len * (.36 + 1.0 * ph);
+        var tx0 = hx - tl;
+        var gr = ctx.createLinearGradient(tx0, 0, hx, 0);
+        gr.addColorStop(0, 'rgba(' + o.c + ',0)');
+        gr.addColorStop(.5, 'rgba(' + o.c + ',' + (al * .48).toFixed(3) + ')');
+        gr.addColorStop(.86, 'rgba(' + o.c + ',' + (al * .9).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(' + o.c + ',' + al.toFixed(3) + ')');
+        ctx.strokeStyle = gr;
+        ctx.lineWidth = Math.max(.45, o.w * (1 - .34 * ph));
+        ctx.beginPath();
+        ctx.moveTo(tx0, hy);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+      }
+
+      // 4) 细尘（亮点，横向拉成短横）
       for (i = 0; i < m.dust.length; i++) {
         o = m.dust[i];
         ph = (o.p + t * o.s) % 1;
-        ease = Math.pow(1 - ph, .46) * Math.min(1, ph / .07);
+        ease = Math.pow(1 - ph, .85) * Math.min(1, ph / .08);
         al = o.a * ease * k;
-        if (al <= .01) continue;
-        x = o.bx + o.vx * ph + Math.sin(t * o.ws + o.wob) * o.wa * ph;
-        y = o.by + o.vy * ph + Math.cos(t * o.ws * .8 + o.wob) * o.wa * .8 * ph;
-        var rr = o.r * (1 - .22 * ph);
+        if (al <= .008) continue;
+        x = o.bx + o.vx * ph;
+        y = o.by + o.vy * ph;
+        var rr = o.r * (1 - .2 * ph);
         ctx.globalAlpha = al;
         ctx.fillStyle = 'rgb(' + o.c + ')';
         ctx.beginPath();
-        ctx.ellipse(x, y, rr * (1 + 1.1 * ph), rr * .72, 0, 0, 6.2832);
+        ctx.ellipse(x, y, rr * (1.25 + 2.35 * ph), rr * .58, 0, 0, 6.2832);
         ctx.fill();
       }
 
-      // 4) 碎墨块（不规则小片，沿速度方向旋转）
-      for (i = 0; i < m.flakes.length; i++) {
-        o = m.flakes[i];
+      // 5) 碎屑（小墨片，略朝水平方向拉长，不旋转翻飞）
+      for (i = 0; i < m.specks.length; i++) {
+        o = m.specks[i];
         ph = (o.p + t * o.s) % 1;
         ease = Math.pow(1 - ph, .55) * Math.min(1, ph / .08);
         al = o.a * ease * k;
-        if (al <= .01) continue;
-        x = o.bx + o.vx * ph + Math.sin(t * o.ws + o.wob) * o.wa * (.3 + ph);
-        y = o.by + o.vy * ph + Math.cos(t * o.ws * .8 + o.wob) * o.wa * .6 * ph;
-        var fr = o.r * (1 - .3 * ph);
+        if (al <= .008) continue;
+        x = o.bx + o.vx * ph;
+        y = o.by + o.vy * ph;
+        var fr = o.r * (1 - .28 * ph);
         ctx.globalAlpha = al;
         ctx.fillStyle = 'rgb(' + o.c + ')';
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate(o.rot + t * o.vr);
+        ctx.rotate(o.rot);
         ctx.beginPath();
-        ctx.moveTo(-fr * 1.25, 0);
-        ctx.lineTo(-fr * .2, -fr * .72);
-        ctx.lineTo(fr * 1.35, -fr * .18);
-        ctx.lineTo(fr * .5, fr * .8);
+        ctx.moveTo(-fr * 1.5, 0);
+        ctx.lineTo(-fr * .25, -fr * .58);
+        ctx.lineTo(fr * 1.6, -fr * .14);
+        ctx.lineTo(fr * .6, fr * .66);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
