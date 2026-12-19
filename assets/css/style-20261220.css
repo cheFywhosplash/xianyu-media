@@ -1674,14 +1674,18 @@ div.fx-tip b{color:var(--ink);font-weight:800}
 .fx.in .fx-vbar::after{animation:fxGlint .9s cubic-bezier(.22,.68,.26,1) calc(var(--d,0s) + .55s) both}
 @keyframes fxGlint{0%{opacity:0;transform:translateY(-70%)}42%{opacity:1}100%{opacity:0;transform:translateY(280%)}}
 .fx-vcol:hover .fx-vbar{filter:brightness(1.07) saturate(1.06)}
-/* 柱子背景：对应公众号头像 logo 放大虚化（沿柱身铺开 + 上高光 + 暖色罩 + 底部暗面，保留立体感） */
+/* 柱子背景：对应公众号头像 logo 放大虚化（沿柱身铺开 + 上高光 + 暖色罩 + 底部暗面，保留立体感）
+   头像纹样在柱内自上而下缓慢流动：一格纹理高 = 2.4 × 1.52 × 柱宽，位移恰好一格无缝循环 */
 .fx-vbar.fx-av::before{content:"";position:absolute;inset:-26%;pointer-events:none;border-radius:inherit;
+  --avtile:calc(var(--bw,24px) * 3.648);
   background:
     linear-gradient(180deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.12) 20%,rgba(255,255,255,0) 46%,rgba(58,32,8,.22) 80%,rgba(38,19,4,.48) 100%),
     linear-gradient(180deg,rgba(248,166,2,.20) 0%,rgba(221,138,12,.08) 52%,rgba(150,90,20,.22) 100%),
     var(--av) center top/240% auto repeat-y;
   filter:blur(1.6px) saturate(1.2) contrast(1.04);
+  animation:fxAvFlow 9s linear infinite;
 }
+@keyframes fxAvFlow{from{background-position:center 0}to{background-position:center var(--avtile)}}
 .fx-vv{position:absolute;left:50%;bottom:calc(var(--h) + 7px);transform:translateX(-50%);font-size:11.5px;font-weight:800;
   color:var(--ink-2);white-space:nowrap;opacity:0;transition:opacity .35s ease calc(var(--d,0s) + .5s);pointer-events:none}
 .fx.in .fx-vv{opacity:1}
@@ -1929,7 +1933,7 @@ div.fx-tip b{color:var(--ink);font-weight:800}
 @keyframes qtypeGrow{from{width:0}to{width:var(--w)}}
 
 @media (prefers-reduced-motion:reduce){
-  .fx-hbar,.fx-vbar,.fx-vbar::after,.fx-vv,.fx-halo,.fx-dot,.fx-petal,.fx-lz-line,.fx-lz-mask,.fx-ptlabel,div.fx-tip,.fx-rose-leg,.fx-vcol,.fx-dot .fx-core,.fx-rose-deco,.fx-rose-center.bump,.fx-hrow,.fx-st-row,.fx-st-bar,.fx-st-seg,.fx-sk-link,.fx-sk-node,.fx-sk-lab,.fx-sk-nm,.fx-sk-v{transition:none!important;animation:none!important}
+  .fx-hbar,.fx-vbar,.fx-vbar.fx-av::before,.fx-vbar::after,.fx-vv,.fx-halo,.fx-dot,.fx-petal,.fx-lz-line,.fx-lz-mask,.fx-ptlabel,div.fx-tip,.fx-rose-leg,.fx-vcol,.fx-dot .fx-core,.fx-rose-deco,.fx-rose-center.bump,.fx-hrow,.fx-st-row,.fx-st-bar,.fx-st-seg,.fx-sk-link,.fx-sk-node,.fx-sk-lab,.fx-sk-nm,.fx-sk-v{transition:none!important;animation:none!important}
   .fx-st-bar{transform:none}
   .fx-sk-link{opacity:.3}
   .fx-sk-node{transform:none;opacity:1}
