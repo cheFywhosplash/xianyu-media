@@ -1,8 +1,9 @@
 /* 封面标题：关键帧描边动画（原生 canvas）
    主标题先沿轮廓描边成型，停顿一下再填充；随后轮到副标题。
    描边阶段带金色外发光，填充成型后光晕归零。
-   「有人看」三字改用毛笔字体（InkBrush 子集），重墨飞白质感；
-   出场与旁边文字一致（描边→填充），落墨后像被风横着吹：从每个笔画右缘持续拉出水平墨丝、长墨痕、
+   「有人看」三字改用重墨粗书字体（InkBrush 子集，向右微倾），重墨飞白质感；
+   出场是它自己的：执笔落墨、墨迹自左向右写出（与旁边文字同一时刻开始、同一时刻写满），
+   写完像被风横着吹：从每个笔画右缘持续拉出水平墨丝、长墨痕、
    细尘与碎屑（带横向拖影），平行向右飘散渐隐。 */
 (function () {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,6 +34,10 @@
     light: '216,142,52',
     pale: '226,168,92'
   };
+
+  /* 毛笔字形微调：略向右倾、稍收窄拉高，贴近参考图的重墨斜书外形 */
+  var BTX = { sx: 0.93, sy: 1.06, skew: -7 };
+  var BTK = Math.tan(BTX.skew * Math.PI / 180);
 
   function fontOf(cs) {
     return cs.fontStyle + ' ' + cs.fontWeight + ' ' + parseFloat(cs.fontSize) + 'px ' + cs.fontFamily;
@@ -125,7 +130,7 @@
         g.items.push({ text: row.center, color: row.color, tone: isWarm(row.color) ? TONE.warm : TONE.cool, align: 'center', x: W / 2, y: y, w: measure(cs, row.center) });
       } else {
         var ws = row.parts.map(function (p) {
-          return p.brush && brushSpec ? measureFont(brushSpec.bfont, '0px', p.t) : measure(cs, p.t);
+          return (p.brush && brushSpec ? measureFont(brushSpec.bfont, '0px', p.t) : measure(cs, p.t)) * (p.brush ? BTX.sx : 1);
         });
         var total = ws.reduce(function (a, b) { return a + b; }, 0);
         var x = Math.max(0, (W - total) / 2);
@@ -175,7 +180,7 @@
     // 视口变化后字号、字宽都要按新样式重算
     g.items.forEach(function (it) {
       if (it.brush && brushSpec) { it.bfs = brushSpec.bfs; it.bfont = brushSpec.bfont; }
-      it.w = it.brush ? measureFont(it.bfont, '0px', it.text) : measureFont(g.font, g.ls, it.text);
+      it.w = it.brush ? measureFont(it.bfont, '0px', it.text) * BTX.sx : measureFont(g.font, g.ls, it.text);
     });
     // 画布四周留白：上下防裁笔画，右侧留给飘散的墨尘，左、上、下少量余量
     g.padY = Math.ceil(g.fs * 0.34);
@@ -228,6 +233,11 @@
     paintInk(c, g, it);
     it.edges = inkEdges(g, it);
     it.motes = makeMotes(it);
+    // 落墨前沿的毛边抖动（按行固定，逐帧只随进度平移）
+    it.edgeStep = Math.max(3, it.bfs * .11);
+    var rj = rng(517);
+    it.edgeJit = [];
+    for (var jj = 0; jj < 48; jj++) it.edgeJit.push(rj() * 2 - 1);
   }
 
   /* 沿每一行扫描笔画最右缘：风从这些边上吹出去，墨迹自然成横向的带 */
@@ -246,7 +256,7 @@
     for (var yy = 0; yy < h; yy += stepY) {
       var row = yy * w * 4, found = -1;
       for (var xx = w - 1; xx >= 0; xx--) {
-        if (data[row + xx * 4 + 3] > 72) { found = xx; break; }
+        if (data[row + xx * 4 + 3] > 96) { found = xx; break; }
       }
       if (found >= 0 && found < w - 1) {
         out.push({
@@ -264,35 +274,37 @@
     c.textBaseline = 'middle';
     c.textAlign = 'left';
     if ('letterSpacing' in c) c.letterSpacing = '0px';
+    var wl = measureFont(it.bfont, '0px', it.text);      // 变换前的字形推进宽度
+
+    c.save();
+    c.translate(x, y);
+    c.transform(BTX.sx, 0, BTK, BTX.sy, 0, 0);            // 收窄、略拉高、向右倾
 
     // 墨色：浓墨为主，上缘略亮、下缘略沉
-    var grd = c.createLinearGradient(0, y - fs * .62, 0, y + fs * .56);
+    var grd = c.createLinearGradient(0, -fs * .62, 0, fs * .56);
     grd.addColorStop(0, '#d47f17');
     grd.addColorStop(.30, '#b25c0d');
     grd.addColorStop(.72, '#93470a');
     grd.addColorStop(1, '#703207');
 
-    c.save();
     c.fillStyle = grd; c.strokeStyle = grd;
     c.lineJoin = 'round'; c.lineCap = 'round';
-    c.lineWidth = fs * 0.056;                    // 重墨加粗
+    c.lineWidth = fs * 0.014;                            // 字体本身已是粗笔，只补一点点厚度
     c.shadowColor = 'rgba(114,58,10,.30)';
     c.shadowBlur = fs * .06;
     c.shadowOffsetY = fs * .024;
-    c.strokeText(it.text, x, y);
+    c.strokeText(it.text, 0, 0);
     c.shadowColor = 'transparent';
     c.shadowBlur = 0;
-    c.fillText(it.text, x, y);
-    c.restore();
+    c.fillText(it.text, 0, 0);
 
     // 枯笔飞白：在笔画内刮出细丝与碎点（destination-out 让底色透出来）
     var r = rng(4711);
-    var x0 = x - fs * .06, x1 = x + it.w + fs * .06;
-    var y0 = y - fs * .68, y1 = y + fs * .62;
-    c.save();
+    var x0 = -fs * .06, x1 = wl + fs * .06;
+    var y0 = -fs * .68, y1 = fs * .62;
     c.globalCompositeOperation = 'destination-out';
     c.strokeStyle = '#000'; c.fillStyle = '#000'; c.lineCap = 'round';
-    var n = Math.round(46 + it.w / fs * 26);
+    var n = Math.round(46 + wl / fs * 26);
     for (var i = 0; i < n; i++) {
       var sx = x0 + r() * (x1 - x0), sy = y0 + r() * (y1 - y0);
       var len = fs * (.12 + r() * r() * .55);
@@ -578,14 +590,59 @@
     ctx.restore();
   }
 
-  function drawBrushItem(ctx, g, it, fillK, final) {
+  /* 毛笔出场：执笔落墨 —— 墨迹自左向右写出，笔锋前沿带毛边与湿墨光晕；
+     起笔与收笔时刻和旁边文字的描边→填充完全同步（p: 0 → 1） */
+  function drawBrushItem(ctx, g, it, p, final) {
     if (!it.layer) return;
-    var p = final ? 1 : fillK;
-    if (p <= 0) return;
+    var pp = final ? 1 : Math.max(0, Math.min(1, p));
+    if (pp <= 0) return;
+    var fs = it.bfs;
+    var xa = it.x - fs * .46, xb = it.x + it.w + fs * .30;
+    var yTop = it.y - fs * 1.05, yBot = it.y + fs * 1.05;
+    var rv = 1 - Math.pow(1 - pp, 1.55);          // 起笔快、收笔缓，正中 p=1 收满
+    var cut = xa + (xb - xa) * rv;
+    var full = rv >= .9995;
+
     ctx.save();
-    if (p < 1) ctx.globalAlpha = p;          // 与旁边文字同节奏淡入
+    ctx.shadowBlur = 0;
+    if (!full) {
+      var step = it.edgeStep || fs * .11, jit = it.edgeJit || [0];
+      ctx.beginPath();
+      ctx.moveTo(xa - 2, yTop);
+      ctx.lineTo(cut, yTop);
+      var k = 0;
+      for (var yy = yTop; yy < yBot; yy += step, k++) {
+        var j = jit[k % jit.length] * fs * .17;
+        var wob = Math.sin(k * 1.9 + pp * 17) * fs * .045;
+        ctx.lineTo(cut + j + wob, Math.min(yBot, yy + step));
+      }
+      ctx.lineTo(cut, yBot);
+      ctx.lineTo(xa - 2, yBot);
+      ctx.closePath();
+      ctx.clip();
+    }
     ctx.drawImage(it.layer, -g.padL, -g.padY, g.W + g.padL + g.padR, g.H + g.padY * 2);
     ctx.restore();
+
+    // 笔锋处湿墨光晕：随写出方向移动，收笔前淡出
+    if (!full && pp > .015) {
+      var gw = fs * .34;
+      var ga = .46 * Math.min(1, pp / .10) * (1 - Math.pow(pp, 6));
+      if (ga > .004) {
+        var gr = ctx.createRadialGradient(0, 0, 0, 0, 0, gw);
+        gr.addColorStop(0, 'rgba(233,170,86,' + (ga * .85).toFixed(3) + ')');
+        gr.addColorStop(.45, 'rgba(214,140,52,' + (ga * .36).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(200,120,36,0)');
+        ctx.save();
+        ctx.translate(cut, it.y - fs * .02);
+        ctx.scale(.62, 1.5);
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(0, 0, gw, 0, 6.2832);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
   /* ---------- 画一帧：p 为该组进度 0~1 ---------- */
@@ -614,9 +671,10 @@
 
     for (var i = 0; i < g.items.length; i++) {
       var it = g.items[i];
-      // 毛笔字与旁边文字走同一套出场：先描轮廓，最后同一时刻填充
-      ctx.font = it.brush ? it.bfont : g.font;
-      if ('letterSpacing' in ctx) ctx.letterSpacing = it.brush ? '0px' : g.ls;
+      // 毛笔字保留自己的落墨写出动效，但按同一时间轴（同起同收）
+      if (it.brush) { drawBrushItem(ctx, g, it, final ? 1 : p, final); continue; }
+      ctx.font = g.font;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = g.ls;
       var L = Math.max(240, Math.round(it.w * DASH_SLACK));
       ctx.textAlign = it.align;
       ctx.lineWidth = 1.25;
@@ -628,15 +686,9 @@
       if (draw > 0) ctx.strokeText(it.text, it.x, it.y);
 
       if (fillK > 0) {
-        if (it.brush) {
-          ctx.setLineDash([]);
-          ctx.shadowBlur = 0;                       // 笔触层自带墨晕，不再叠发光
-          drawBrushItem(ctx, g, it, fillK, final);
-        } else {
-          ctx.shadowBlur = g.glow * glowK * 0.55;
-          ctx.fillStyle = rgba(it.color, fillK);
-          ctx.fillText(it.text, it.x, it.y);
-        }
+        ctx.shadowBlur = g.glow * glowK * 0.55;
+        ctx.fillStyle = rgba(it.color, fillK);
+        ctx.fillText(it.text, it.x, it.y);
       }
     }
     ctx.setLineDash([]);
