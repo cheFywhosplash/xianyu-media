@@ -34,7 +34,7 @@
 
   var Q = {
     hh: { k: '高发高效', title: '三轮车上的糖葫芦' },
-    lh: { k: '低发高效', title: '22 格 logo 消消乐' },
+    lh: { k: '低发高效', title: 'logo 三消' },
     hl: { k: '高发低效', title: '十根细线，十颗小球' },
     ll: { k: '低发低效', title: '一桌 9 颗台球' }
   };
@@ -176,10 +176,8 @@
     '</div>';
   }
 
-  /* ---------- logo 消消乐：22 格 = 11 个号各 2 格，点两格相同的 logo 配对消除 ---------- */
-  /* 固定配对顺序：每个号出现两次、两次位置尽量隔开，保证每次重绘布局一致；最后 4 格居中排在第 4 行 */
-  var LH_PAIRS = [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 4, 9, 1, 6, 10, 2, 7, 0, 8, 3, 5];
-  /* 每个号一种格子色（上亮 / 本色 / 暗面），同一号两格同色 */
+  /* ---------- logo 三消：整屏 logo 格子，交换上下左右相邻两格，3 个相同连成一线即消除并解锁该号内容分析 ---------- */
+  /* 每个号一种格子色（上亮 / 本色 / 暗面） */
   var LH_TONES = [
     ['#ff9a80', '#e25a3d', '#a8321f'], ['#ffc06b', '#ef9026', '#b4610d'], ['#ffe07a', '#eebc2c', '#b98a0e'],
     ['#bfe37b', '#83b534', '#537f15'], ['#8fdcad', '#35a86f', '#1a7950'], ['#84dcd7', '#26a6a1', '#117075'],
@@ -188,45 +186,112 @@
   ];
   var lhGame = null, lhSave = null;
 
+  /* 桌面 7×7（49 格）、窄屏 6×6（36 格） */
+  function lhDims() { return root.clientWidth >= 600 ? 7 : 6; }
+
   function lhHTML() {
-    var list = Q.lh.accounts;
-    var els = '', dots = '';
-    for (var i = 0; i < LH_PAIRS.length; i++) {
-      var pi = LH_PAIRS[i] % list.length, a = list[pi], tn = LH_TONES[pi % LH_TONES.length];
-      /* 前 18 格排满 3 行 6 列，最后 4 格居中在第 4 行（第 2–5 列） */
-      var pos = i >= 18 ? 'grid-area:4/' + (i - 16) + ';' : '';
-      els += '<button class="lh-tile" type="button" data-acc="' + esc(a.name) + '" data-bi="' + i + '" aria-pressed="false" aria-label="' + esc(a.name) + ' 的 logo，再找一格相同的配对" style="' + pos + '--i:' + i + ';--c1:' + tn[0] + ';--c2:' + tn[1] + ';--c3:' + tn[2] + '">' +
-        '<span class="lh-in"><span class="lh-face"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span></span></button>';
-    }
+    var list = Q.lh.accounts, n = lhDims(), dots = '';
     list.forEach(function (a) { dots += '<i class="lh-dot" data-dot="' + esc(a.name) + '"></i>'; });
     return '<div class="qscene sc-lh">' +
       '<div class="lh-hud">' +
         '<span class="lh-dots" aria-hidden="true">' + dots + '</span>' +
-        '<span class="lh-stat"><b data-lh-done>0</b> / ' + list.length + ' 对<i>·</i>试错 <b data-lh-miss>0</b><i>·</i><span data-lh-time>00:00</span></span>' +
+        '<span class="lh-stat"><b data-lh-done>0</b> / ' + list.length + ' 个<i>·</i>步数 <b data-lh-step>0</b><i>·</i><span data-lh-time>00:00</span></span>' +
       '</div>' +
       '<div class="lh-board">' +
-        '<div class="lh-grid" role="group" aria-label="低发高效 ' + list.length + ' 个号，' + LH_PAIRS.length + ' 格 logo 配对">' + els + '</div>' +
+        '<div class="lh-grid" style="--cols:' + n + ';--rows:' + n + '" role="group" aria-label="低发高效 ' + list.length + ' 个号，' + (n * n) + ' 格 logo 三消"></div>' +
       '</div>' +
       '<div class="lh-toast" role="status" aria-live="polite"></div>' +
       '<div class="lh-clear" role="status">' +
-        '<b>' + list.length + ' 对 logo 全部消除</b>' +
+        '<b>' + list.length + ' 个号的内容分析全部解锁</b>' +
         '<span data-lh-sum>' + list.length + ' 个号的内容分析已全部解锁</span>' +
         '<button class="lh-again" type="button">再来一局</button>' +
       '</div>' +
     '</div>';
   }
 
+  function lhShuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  /* 找出所有横 / 竖三连及以上的格子 */
+  function lhFindMatches(g) {
+    var R = g.length, C = g[0].length, out = [], seen = {}, r, c, e, t, k;
+    function add(r, c) { var key = r * C + c; if (!seen[key]) { seen[key] = 1; out.push([r, c]); } }
+    for (r = 0; r < R; r++) {
+      c = 0;
+      while (c < C) {
+        t = g[r][c]; e = c + 1;
+        while (e < C && g[r][e] === t) e++;
+        if (e - c >= 3) for (k = c; k < e; k++) add(r, k);
+        c = e;
+      }
+    }
+    for (c = 0; c < C; c++) {
+      r = 0;
+      while (r < R) {
+        t = g[r][c]; e = r + 1;
+        while (e < R && g[e][c] === t) e++;
+        if (e - r >= 3) for (k = r; k < e; k++) add(k, c);
+        r = e;
+      }
+    }
+    return out;
+  }
+  /* 是否还有一步能消的相邻交换 */
+  function lhHasMove(g) {
+    var R = g.length, C = g[0].length, r, c, t, ok;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+      if (c + 1 < C) {
+        t = g[r][c]; g[r][c] = g[r][c + 1]; g[r][c + 1] = t;
+        ok = lhFindMatches(g).length > 0;
+        t = g[r][c]; g[r][c] = g[r][c + 1]; g[r][c + 1] = t;
+        if (ok) return true;
+      }
+      if (r + 1 < R) {
+        t = g[r][c]; g[r][c] = g[r + 1][c]; g[r + 1][c] = t;
+        ok = lhFindMatches(g).length > 0;
+        t = g[r][c]; g[r][c] = g[r + 1][c]; g[r + 1][c] = t;
+        if (ok) return true;
+      }
+    }
+    return false;
+  }
+  /* 发牌：每个号至少 3 个，初始无三连，且一定有可消的一步 */
+  function lhGenBoard(cols, rows, total) {
+    var n = cols * rows, tries, t, pool, r, g, r2, c2, row;
+    for (tries = 0; tries < 500; tries++) {
+      pool = [];
+      for (t = 0; t < total; t++) pool.push(t, t, t);
+      while (pool.length < n) pool.push(Math.floor(Math.random() * total));
+      pool.length = n;
+      lhShuffle(pool);
+      g = [];
+      for (r = 0; r < rows; r++) g.push(pool.slice(r * cols, (r + 1) * cols));
+      if (lhFindMatches(g).length) continue;
+      if (!lhHasMove(g)) continue;
+      return g;
+    }
+    /* 兜底：错位铺满，保证无三连 */
+    g = [];
+    for (r2 = 0; r2 < rows; r2++) {
+      row = [];
+      for (c2 = 0; c2 < cols; c2++) row.push((r2 * 2 + c2) % total);
+      g.push(row);
+    }
+    return g;
+  }
+
   function lhFmtTime(ms) {
     var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); s = s % 60;
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
-  function lhCapText(done, total, cleared) {
+  function lhCapText(done, total, cleared, n) {
     if (root.clientWidth < 560) {
-      return cleared ? ('低发高效 · ' + total + ' 对全部消除') : ('低发高效 · logo 配对 ' + done + '/' + total);
+      return cleared ? ('低发高效 · ' + total + ' 个号全部解锁') : ('低发高效 · logo 三消 ' + done + '/' + total);
     }
     return cleared
-      ? ('低发高效 · ' + total * 2 + ' 格 logo · ' + total + ' 对全部消除')
-      : ('低发高效 · ' + total * 2 + ' 格 logo · 已消 ' + done + ' / ' + total + ' 对');
+      ? ('低发高效 · ' + n + ' 格 logo 三消 · ' + total + ' 个号全部解锁')
+      : ('低发高效 · ' + n + ' 格 logo 三消 · 已解锁 ' + done + ' / ' + total);
   }
   function stopLh() {
     if (lhGame && lhGame.stop) { try { lhGame.stop(); } catch (_) {} }
@@ -242,24 +307,57 @@
 
   function startLhGame() {
     var sc = scenesEl.querySelector('.sc-lh'); if (!sc) return;
-    var total = Q.lh.accounts.length;
+    var list = Q.lh.accounts, total = list.length;
     var sv = lhSave; lhSave = null;
-    var G = { sc: sc, order: [], misses: 0, ms: 0, started: false, cleared: false, t0: 0, pick: null, lock: false, timerId: 0, timers: [], toastId: 0 };
-    var tiles = [].slice.call(sc.querySelectorAll('.lh-tile'));
+    var cols = lhDims(), rows = cols, n = cols * rows;
+    var gridEl = sc.querySelector('.lh-grid'), board = sc.querySelector('.lh-board');
     var dots = [].slice.call(sc.querySelectorAll('.lh-dot'));
-    var elDone = sc.querySelector('[data-lh-done]'), elMiss = sc.querySelector('[data-lh-miss]'), elTime = sc.querySelector('[data-lh-time]');
-    var elSum = sc.querySelector('[data-lh-sum]'), again = sc.querySelector('.lh-again');
-    var board = sc.querySelector('.lh-board'), toastEl = sc.querySelector('.lh-toast');
+    var elDone = sc.querySelector('[data-lh-done]'), elStep = sc.querySelector('[data-lh-step]'), elTime = sc.querySelector('[data-lh-time]');
+    var elSum = sc.querySelector('[data-lh-sum]'), again = sc.querySelector('.lh-again'), toastEl = sc.querySelector('.lh-toast');
+    var G = { sc: sc, cols: cols, rows: rows, grid: null, order: [], moves: 0, misses: 0, ms: 0, started: false, cleared: false,
+      t0: 0, pick: null, lock: false, timerId: 0, timers: [], toastId: 0, swiped: false, layout: null };
     lhGame = G;
+
+    var btns = [];
+    for (var bi = 0; bi < n; bi++) {
+      var bb = document.createElement('button');
+      bb.type = 'button'; bb.className = 'lh-tile';
+      bb.innerHTML = '<span class="lh-in"><span class="lh-face"><img alt="" decoding="async" draggable="false"></span></span>';
+      bb.style.setProperty('--i', bi);
+      gridEl.appendChild(bb); btns.push(bb);
+    }
 
     function after(ms, fn) { var id = setTimeout(fn, ms); G.timers.push(id); return id; }
     function curMs() { return G.ms + (G.t0 ? Date.now() - G.t0 : 0); }
+    function tileAt(r, c) { return btns[r * cols + c]; }
+    function rndType() { return Math.floor(Math.random() * total); }
+    function layoutGrid() {
+      var cs = getComputedStyle(board);
+      var w = board.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var h = board.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      var s = Math.max(90, Math.floor(Math.min(w, h)));
+      gridEl.style.width = s + 'px'; gridEl.style.height = s + 'px';
+    }
+    G.layout = layoutGrid;
+
+    function paintTile(r, c) {
+      var b = btns[r * cols + c], t = G.grid[r][c], a = list[t], tn = LH_TONES[t % LH_TONES.length];
+      b.style.setProperty('--c1', tn[0]); b.style.setProperty('--c2', tn[1]); b.style.setProperty('--c3', tn[2]);
+      b.setAttribute('data-r', r); b.setAttribute('data-c', c);
+      b.setAttribute('data-ti', t); b.setAttribute('data-acc', a.name);
+      var img = b.querySelector('img'), src = avOf(a);
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      b.setAttribute('aria-label', a.name + ' 的 logo，点选后可与上下左右相邻的一格交换');
+      b.setAttribute('aria-pressed', 'false');
+      b.classList.remove('is-pick', 'is-pop', 'is-wrong', 'is-swap', 'is-drop', 'is-reshuffle');
+    }
+
     function paintHud() {
       elDone.textContent = G.order.length;
-      elMiss.textContent = G.misses;
+      elStep.textContent = G.moves;
       elTime.textContent = lhFmtTime(G.cleared ? G.ms : (G.started ? curMs() : 0));
       dots.forEach(function (d) { d.classList.toggle('is-on', G.order.indexOf(d.getAttribute('data-dot')) >= 0); });
-      capT.textContent = lhCapText(G.order.length, total, G.cleared);
+      capT.textContent = lhCapText(G.order.length, total, G.cleared, cols * rows);
     }
     function startClock() { if (G.started || G.cleared || G.t0) return; G.started = true; G.t0 = Date.now(); }
     function lhToast(txt) {
@@ -269,16 +367,11 @@
       clearTimeout(G.toastId);
       G.toastId = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
     }
-    function gone(b) {
-      b.classList.remove('is-pick', 'is-wrong');
-      b.classList.add('is-gone');
-      b.disabled = true;
-      b.setAttribute('aria-pressed', 'false');
-    }
     function showClear() {
-      if (elSum) elSum.textContent = '用时 ' + lhFmtTime(G.ms) + ' · 试错 ' + G.misses + ' 次 · ' + total + ' 个号的内容分析已全部解锁';
+      if (elSum) elSum.textContent = '用时 ' + lhFmtTime(G.ms) + ' · 步数 ' + G.moves + ' 次 · ' + total + ' 个号的内容分析已全部解锁';
       clearTimeout(G.toastId);
       if (toastEl) toastEl.classList.remove('on');
+      G.lock = true;
       sc.classList.add('is-cleared');
       paintHud();
       after(60, function () { try { again.focus({ preventScroll: true }); } catch (_) {} });
@@ -286,82 +379,200 @@
     /* 消除时的彩色小碎屑 */
     function burst(b) {
       if (reduce) return;
+      var br = board.getBoundingClientRect(), r = b.getBoundingClientRect();
       var d = b.offsetWidth;
       var sp = document.createElement('span');
       sp.className = 'lh-burst';
-      sp.style.left = b.offsetLeft.toFixed(1) + 'px';
-      sp.style.top = b.offsetTop.toFixed(1) + 'px';
-      var cols = ['#f8c45e', '#e46a55', '#79b4e8', '#fff6dd', '#dd8a0c', '#b23a2c'];
+      sp.style.left = (r.left - br.left + r.width / 2).toFixed(1) + 'px';
+      sp.style.top = (r.top - br.top + r.height / 2).toFixed(1) + 'px';
+      var cols2 = ['#f8c45e', '#e46a55', '#79b4e8', '#fff6dd', '#dd8a0c', '#b23a2c'];
       var h = '';
       for (var i = 0; i < 12; i++) {
         var ang = Math.round(i * 30 + (i % 2 ? 12 : -8));
         var dist = Math.round(d * (0.66 + (i % 3) * 0.17));
-        h += '<i style="--a:' + ang + 'deg;--d:' + dist + 'px;--c:' + cols[i % cols.length] + ';--sz:' + (4 + (i % 3) * 1.6).toFixed(1) + 'px"></i>';
+        h += '<i style="--a:' + ang + 'deg;--d:' + dist + 'px;--c:' + cols2[i % cols2.length] + ';--sz:' + (4 + (i % 3) * 1.6).toFixed(1) + 'px"></i>';
       }
       sp.innerHTML = h;
       board.appendChild(sp);
       setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 760);
     }
-    function select(b) {
-      G.pick = b;
-      b.classList.add('is-pick');
-      b.setAttribute('aria-pressed', 'true');
+    function select(r, c) {
+      var b = tileAt(r, c); if (!b) return;
+      b.classList.add('is-pick'); b.setAttribute('aria-pressed', 'true');
+      G.pick = { r: r, c: c };
     }
     function deselect() {
-      if (G.pick) { G.pick.classList.remove('is-pick'); G.pick.setAttribute('aria-pressed', 'false'); }
+      if (G.pick) {
+        var b = tileAt(G.pick.r, G.pick.c);
+        if (b) { b.classList.remove('is-pick'); b.setAttribute('aria-pressed', 'false'); }
+      }
       G.pick = null;
     }
-    function match(a, b, name) {
-      G.lock = true; G.pick = null;
-      a.classList.remove('is-pick'); a.setAttribute('aria-pressed', 'false');
-      a.classList.add('is-pop'); b.classList.add('is-pop');
-      G.order.push(name);
-      paintHud();
-      burst(a); burst(b);
-      lhToast('配对成功 · 已解锁「' + name + '」的内容分析 ↓');
-      after(reduce ? 40 : 170, function () {
-        state.acc = name;
-        renderLhUnlocked(name);
-        flashInfo();
+
+    /* 消除一组三连：弹出、解锁、落子、连锁 */
+    function resolve(m) {
+      var names = [], newly = [], seen = {}, cells = [];
+      m.forEach(function (p) {
+        var t = G.grid[p[0]][p[1]]; if (t == null) return;
+        cells.push(p);
+        if (!seen[t]) { seen[t] = 1; names.push(list[t].name); }
       });
-      after(reduce ? 160 : 520, function () {
-        gone(a); gone(b);
-        G.lock = false;
-        if (G.order.length >= total) {
-          G.cleared = true; G.ms = curMs(); G.t0 = 0;
-          paintHud();
-          after(reduce ? 60 : 320, showClear);
-        }
+      if (!cells.length) { G.lock = false; return; }
+      cells.forEach(function (p) {
+        var b = tileAt(p[0], p[1]); if (!b) return;
+        b.classList.remove('is-pick', 'is-drop', 'is-swap', 'is-reshuffle');
+        b.classList.add('is-pop'); burst(b);
       });
-    }
-    function onClick(e) {
-      if (e.target.closest && e.target.closest('.lh-again')) { if (e.preventDefault) e.preventDefault(); restartLh(); return; }
-      if (G.cleared || G.lock) return;
-      var b = e.target.closest ? e.target.closest('.lh-tile') : null;
-      if (!b || b.disabled || b.classList.contains('is-gone') || b.classList.contains('is-pop')) return;
-      if (!G.pick) { startClock(); select(b); return; }
-      if (G.pick === b) { deselect(); return; }
-      var name = b.getAttribute('data-acc');
-      if (name === G.pick.getAttribute('data-acc')) match(G.pick, b, name);
-      else { deselectWrong(b); }
-    }
-    /* 选错：保留第一只的错状态一起抖，再一起复位 */
-    function deselectWrong(b) {
-      var a = G.pick;
-      G.lock = true; G.misses++;
-      a.classList.remove('is-pick'); a.setAttribute('aria-pressed', 'false');
-      a.classList.add('is-wrong'); b.classList.add('is-wrong');
+      deselect();
+      names.forEach(function (nm) { if (G.order.indexOf(nm) < 0) { G.order.push(nm); newly.push(nm); } });
+      var focus = newly[0] || names[0];
+      state.acc = focus;
       paintHud();
-      lhToast('不是同一个号，换一格试试');
-      after(reduce ? 140 : 440, function () {
-        a.classList.remove('is-wrong'); b.classList.remove('is-wrong');
-        G.pick = null; G.lock = false;
+      lhToast(newly.length
+        ? '连成三个「' + focus + '」· 已解锁内容分析 ↓'
+        : '消除「' + focus + '」· 回看它的内容分析 ↓');
+      after(reduce ? 40 : 160, function () {
+        if (focus && BYNAME[focus]) { renderLhUnlocked(focus); flashInfo(); }
+      });
+      after(reduce ? 130 : 430, function () {
+        cells.forEach(function (p) { G.grid[p[0]][p[1]] = null; });
+        dropAndFill();
       });
     }
 
+    function dropAndFill() {
+      var old = G.grid.map(function (row) { return row.slice(); });
+      var c, r, write, r2;
+      for (c = 0; c < cols; c++) {
+        write = rows - 1;
+        for (r = rows - 1; r >= 0; r--) {
+          if (G.grid[r][c] != null) {
+            if (write !== r) { G.grid[write][c] = G.grid[r][c]; G.grid[r][c] = null; }
+            write--;
+          }
+        }
+        for (r2 = write; r2 >= 0; r2--) G.grid[r2][c] = rndType();
+      }
+      var changed = [];
+      for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+        if (G.grid[r][c] !== old[r][c]) {
+          paintTile(r, c);
+          tileAt(r, c).classList.add('is-drop');
+          changed.push([r, c]);
+        }
+      }
+      after(reduce ? 70 : 270, function () {
+        changed.forEach(function (p) { tileAt(p[0], p[1]).classList.remove('is-drop'); });
+        var nm = lhFindMatches(G.grid);
+        if (nm.length) { resolve(nm); return; }
+        if (!lhHasMove(G.grid)) { reshuffle(); return; }
+        finishTurn();
+      });
+    }
+
+    function finishTurn() {
+      if (G.order.length >= total && !G.cleared) {
+        G.cleared = true; G.ms = curMs(); G.t0 = 0;
+        paintHud();
+        after(reduce ? 60 : 260, showClear);
+        return;
+      }
+      G.lock = false;
+    }
+
+    function reshuffle() {
+      lhToast('没有能消除的组合了，自动重排');
+      G.grid = lhGenBoard(cols, rows, total);
+      for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+        paintTile(r, c);
+        tileAt(r, c).classList.add('is-reshuffle');
+      }
+      after(reduce ? 90 : 440, function () {
+        for (var i = 0; i < n; i++) btns[i].classList.remove('is-reshuffle');
+        var nm = lhFindMatches(G.grid);
+        if (nm.length) { resolve(nm); return; }
+        finishTurn();
+      });
+    }
+
+    function trySwap(r1, c1, r2, c2) {
+      if (G.lock || G.cleared) return;
+      if (r2 < 0 || r2 >= rows || c2 < 0 || c2 >= cols) return;
+      if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+      var a = G.grid[r1][c1], b = G.grid[r2][c2];
+      if (a === b) { lhToast('这两格是同一个号，换个方向试试'); return; }
+      startClock();
+      G.lock = true; G.moves++;
+      deselect();
+      G.grid[r1][c1] = b; G.grid[r2][c2] = a;
+      var b1 = tileAt(r1, c1), b2 = tileAt(r2, c2);
+      paintTile(r1, c1); paintTile(r2, c2);
+      b1.classList.add('is-swap'); b2.classList.add('is-swap');
+      paintHud();
+      after(reduce ? 30 : 200, function () {
+        b1.classList.remove('is-swap'); b2.classList.remove('is-swap');
+        var m = lhFindMatches(G.grid);
+        if (m.length) { resolve(m); return; }
+        /* 连不成三个：换回去 */
+        G.misses++;
+        G.grid[r1][c1] = a; G.grid[r2][c2] = b;
+        paintTile(r1, c1); paintTile(r2, c2);
+        b1.classList.add('is-wrong'); b2.classList.add('is-wrong');
+        lhToast('这一步连不成三个，换一格试试');
+        after(reduce ? 70 : 400, function () {
+          b1.classList.remove('is-wrong'); b2.classList.remove('is-wrong');
+          G.lock = false;
+        });
+      });
+    }
+
+    function onClick(e) {
+      if (e.target.closest && e.target.closest('.lh-again')) { if (e.preventDefault) e.preventDefault(); restartLh(); return; }
+      if (G.cleared || G.lock) return;
+      if (G.swiped) { G.swiped = false; return; }
+      var b = e.target.closest ? e.target.closest('.lh-tile') : null;
+      if (!b) return;
+      var r = +b.getAttribute('data-r'), c = +b.getAttribute('data-c');
+      if (!G.pick) { startClock(); select(r, c); return; }
+      if (G.pick.r === r && G.pick.c === c) { deselect(); return; }
+      if (Math.abs(G.pick.r - r) + Math.abs(G.pick.c - c) !== 1) {
+        deselect(); startClock(); select(r, c);
+        lhToast('只能和上下左右相邻的一格交换');
+        return;
+      }
+      var p = G.pick;
+      trySwap(p.r, p.c, r, c);
+    }
+
+    /* 手势：按住一格往上下左右一划，也能交换 */
+    var swipe = null;
+    function onDown(e) {
+      if (G.cleared || G.lock) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var b = e.target.closest ? e.target.closest('.lh-tile') : null;
+      if (!b) return;
+      swipe = { b: b, x: e.clientX, y: e.clientY };
+    }
+    function onMove(e) {
+      if (!swipe) return;
+      var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      if (Math.abs(dx) < 16 && Math.abs(dy) < 16) return;
+      var s = swipe; swipe = null;
+      if (G.lock || G.cleared) return;
+      var r0 = +s.b.getAttribute('data-r'), c0 = +s.b.getAttribute('data-c'), r = r0, c = c0;
+      if (Math.abs(dx) > Math.abs(dy)) c += dx > 0 ? 1 : -1; else r += dy > 0 ? 1 : -1;
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+      G.swiped = true;
+      setTimeout(function () { G.swiped = false; }, 320);
+      deselect(); startClock(); trySwap(r0, c0, r, c);
+    }
+    function onCancel() { swipe = null; }
+    function onUp() { swipe = null; }
+
     G.snapshot = function () {
       if (G.t0) { G.ms += Date.now() - G.t0; G.t0 = 0; }
-      return { order: G.order.slice(), misses: G.misses, ms: G.ms, started: G.started, cleared: G.cleared };
+      return { order: G.order.slice(), moves: G.moves, misses: G.misses, ms: G.ms, started: G.started, cleared: G.cleared,
+        cols: cols, rows: rows, grid: G.grid.map(function (row) { return row.slice(); }) };
     };
     G.stop = function () {
       if (G.t0) { G.ms += Date.now() - G.t0; G.t0 = 0; }
@@ -369,23 +580,41 @@
       G.timers.forEach(clearTimeout); G.timers = [];
       clearTimeout(G.toastId); G.toastId = 0;
       sc.removeEventListener('click', onClick);
-      G.pick = null; G.lock = false;
+      sc.removeEventListener('pointerdown', onDown);
+      sc.removeEventListener('pointermove', onMove);
+      sc.removeEventListener('pointerup', onUp);
+      sc.removeEventListener('pointercancel', onCancel);
+      swipe = null; G.pick = null; G.lock = false;
     };
 
-    /* 还原：从别的象限切回来 / 窄屏重排，进度与已解锁清单都保留 */
+    layoutGrid();
+
+    /* 还原：切象限回来 / 窄屏重排，棋盘尺寸没变就沿用盘面；变了则重发牌但保留已解锁清单 */
+    var restored = !!(sv && sv.cols === cols && sv.rows === rows && sv.grid && sv.grid.length === rows);
+    if (restored) G.grid = sv.grid.map(function (row) { return row.slice(); });
+    else G.grid = lhGenBoard(cols, rows, total);
+    for (var r0 = 0; r0 < rows; r0++) for (var c0 = 0; c0 < cols; c0++) paintTile(r0, c0);
     if (sv) {
       G.order = (sv.order || []).filter(function (nm) { return !!BYNAME[nm]; });
-      G.misses = sv.misses || 0; G.ms = sv.ms || 0; G.started = !!sv.started; G.cleared = !!sv.cleared;
-      G.order.forEach(function (nm) {
-        tiles.forEach(function (b) { if (b.getAttribute('data-acc') === nm) gone(b); });
-      });
+      G.moves = sv.moves || 0; G.misses = sv.misses || 0; G.ms = sv.ms || 0;
+      G.started = !!sv.started; G.cleared = !!sv.cleared;
       if (G.cleared) { G.t0 = 0; sc.classList.add('is-cleared'); }
       else if (G.started) G.t0 = Date.now();
     }
     paintHud();
     if (G.cleared) showClear();
+    else if (restored) {
+      /* 中途切走时可能停在消除 / 落下之间，回来补做 */
+      var rm = lhFindMatches(G.grid);
+      if (rm.length) { G.lock = true; after(reduce ? 40 : 140, function () { resolve(rm); }); }
+      else if (!lhHasMove(G.grid)) { G.lock = true; after(reduce ? 40 : 140, reshuffle); }
+    }
     G.timerId = setInterval(function () { if (!G.cleared) elTime.textContent = lhFmtTime(G.started ? curMs() : 0); }, 250);
     sc.addEventListener('click', onClick);
+    sc.addEventListener('pointerdown', onDown);
+    sc.addEventListener('pointermove', onMove);
+    sc.addEventListener('pointerup', onUp);
+    sc.addEventListener('pointercancel', onCancel);
     if (G.order.length) {
       var cur = (state.acc && G.order.indexOf(state.acc) >= 0) ? state.acc : G.order[G.order.length - 1];
       state.acc = cur;
@@ -1180,8 +1409,8 @@
   function renderIdle() {
     infoEl.innerHTML = '<div class="qi-body qi-idle">' +
       '<span class="qi-kicker">怎么玩</span>' +
-      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、把台球打进洞、或把两格相同的 logo 配对消除，这里就换成它的数据。</p>' +
-      '<div class="qi-steps"><span><i>1</i>选象限</span><span><i>2</i>等画面亮起</span><span><i>3</i>点头像 / 清台 / 配对看明细</span></div>' +
+      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、把台球打进洞、或把三个相同的 logo 连成一线消除，这里就换成它的数据。</p>' +
+      '<div class="qi-steps"><span><i>1</i>选象限</span><span><i>2</i>等画面亮起</span><span><i>3</i>点头像 / 清台 / 三消看明细</span></div>' +
     '</div>';
   }
 
@@ -1209,14 +1438,14 @@
     clearTimeout(flashInfo._t);
     flashInfo._t = setTimeout(function () { infoEl.classList.remove('is-unlock'); }, 950);
   }
-  /* logo 消消乐：消掉一对，下方解锁该号的完整内容分析 */
+  /* logo 三消：连成三个相同 logo，下方解锁该号的完整内容分析 */
   function renderLhUnlocked(name) {
     var a = BYNAME[name]; if (!a) return;
     var g = Q.lh, rank = g.accounts.indexOf(a) + 1;
     var order = lhOrderNow(), n = order.length, all = n >= g.count;
     infoEl.innerHTML = '<div class="qi-body">' +
       '<div class="qi-ghead pool-head"><span class="qi-kicker">低发高效 · 已解锁 <b>' + n + '</b> / ' + g.count + '</span>' +
-        '<span class="qi-tag">' + (all ? '11 对全部消除' : '配对成功') + '</span></div>' +
+        '<span class="qi-tag">' + (all ? g.count + ' 个号全部解锁' : '三消解锁') + '</span></div>' +
       lhChipsHtml(name) +
       '<div class="qi-acchead pool-acc">' +
         '<img class="qi-face" src="' + avOf(a) + '" alt="">' +
@@ -1231,18 +1460,19 @@
       '</div>' +
       lowExtra(a) +
       '<p class="qi-hint">' + (all
-        ? '11 对 logo 全部消除，11 个号的内容分析都已解锁；点上面任意已解锁头像回看，或在台面点「再来一局」重新开始。'
-        : '点上面其他已解锁头像切换，或回到台面继续配对下一对 <span>→</span>') + '</p>' +
+        ? g.count + ' 个号的内容分析都已解锁；点上面任意已解锁头像回看，或在台面点「再来一局」重新开始。'
+        : '点上面其他已解锁头像切换，或回到台面继续交换，连成三个相同 logo 解锁下一个 <span>→</span>') + '</p>' +
     '</div>';
   }
 
   function renderSummary(id) {
     var g = Q[id];
     var lhN = id === 'lh' ? lhOrderNow().length : 0;
+    var lhCols = id === 'lh' ? (lhGame && lhGame.cols ? lhGame.cols : lhDims()) : 0;
     var hint = id === 'll'
       ? '按住台面向后拉，辅助线会标出白球与被撞球的去向；进球后这里换成对应公众号的画像 <span>→</span>'
       : (id === 'lh'
-        ? '台面是 22 格 logo：找出两格同一个号，点一下配对消除；每消一对，这里就解锁该号的内容分析 <span>→</span>'
+        ? '台面是 ' + lhCols * lhCols + ' 格 logo：先点一格，再点它上下左右相邻的一格交换；三个相同的 logo 连成一线就能消除，并在这里解锁该号的内容分析 <span>→</span>'
         : '点一下上面任意头像，看单个号的明细 <span>→</span>');
     infoEl.innerHTML = '<div class="qi-body">' +
       '<div class="qi-ghead"><span class="qi-kicker">' + g.k + ' · ' + g.count + ' 个号' + (id === 'lh' ? ' · 已解锁 ' + lhN + ' / ' + g.count : '') + '</span>' +
@@ -1320,7 +1550,7 @@
   var CAPS = {
     hh: ['高发高效 · 三轮车上的糖葫芦', '高发高效 · 三轮车'],
     hh2: ['高发高效 · 两根糖葫芦，串起 8 个号', '高发高效 · 两串糖葫芦'],
-    lh: ['低发高效 · 22 格 logo 消消乐', '低发高效 · logo 消消乐'],
+    lh: ['低发高效 · logo 三消', '低发高效 · logo 三消'],
     hl: ['高发低效 · 十根细线，十颗小球', '高发低效 · 手指垂线'],
     ll: ['低发低效 · 一桌 9 颗台球', '低发低效 · 一桌台球']
   };
@@ -1368,7 +1598,7 @@
 
   function selectQ(id) {
     if (id === 'll' && state.q === 'll') return; /* 球局进行中：再点“低发低效”不重置，清台后才有“重新摆球” */
-    if (id === 'lh' && state.q === 'lh') return; /* logo 消消乐进行中：再点“低发高效”不重置，清完 11 对才有“再来一局” */
+    if (id === 'lh' && state.q === 'lh') return; /* logo 三消进行中：再点“低发高效”不重置，全部解锁后才有“再来一局” */
     state.q = id; state.acc = null;
     clearHover();
     [].forEach.call(keysEl, function (k) {
@@ -1389,7 +1619,7 @@
   });
 
   scenesEl.addEventListener('click', function (e) {
-    if (state.q === 'll' || state.q === 'lh') return; /* 台球靠打进洞、logo 靠配对消除，都不靠单击头像看明细 */
+    if (state.q === 'll' || state.q === 'lh') return; /* 台球靠打进洞、logo 靠三消解锁，都不靠单击头像看明细 */
     var el = e.target.closest ? e.target.closest('[data-acc]') : null;
     if (!el || !state.q) return;
     var name = el.getAttribute('data-acc');
@@ -1451,7 +1681,7 @@
   }
   syncTight();
 
-  /* 尺寸变化时重排手与小球；跨过窄屏阈值时重排 logo 格子 */
+  /* 尺寸变化时重排手与小球；跨过窄屏阈值或棋盘规格变化时重排 logo 格子 */
   var lastResize = null;
   function onResize() {
     clearTimeout(lastResize);
@@ -1459,7 +1689,10 @@
       var changed = syncTight();
       if (state.q === 'hl') layoutHands();
       else if (state.q === 'hh') layoutHh(true);
-      else if (state.q === 'lh' && changed) { showScene('lh'); markPicked(state.acc); }
+      else if (state.q === 'lh') {
+        if (changed || (lhGame && lhGame.cols !== lhDims())) { showScene('lh'); markPicked(state.acc); }
+        else if (lhGame && lhGame.layout) lhGame.layout();
+      }
       else if (state.q === 'll' && pool) pool.relayout();
     }, 160);
   }

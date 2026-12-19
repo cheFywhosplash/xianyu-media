@@ -1050,16 +1050,18 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 .hh-avs .haw.r .sk-nm{left:calc(100% + 2.6 * var(--u,10px))}
 .sc-hh.is-zoom .hh-avs .sk-nm{opacity:1;transition:opacity .4s ease .78s}
 
-/* --- 低发高效：22 格 logo 配对消消乐 --- */
+/* --- 低发高效：整屏 logo 三消 --- */
 .lh-board{position:absolute;left:0;right:0;top:30px;bottom:0;display:flex;align-items:center;justify-content:center;padding:6px 10px 10px}
 .lh-grid{
-  position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap,7px);
-  width:100%;max-width:calc(var(--tile,66px) * 6 + var(--gap,7px) * 5);
-  --tile:clamp(46px,5.4vw,74px);--gap:clamp(5px,.6vw,9px);
+  position:relative;display:grid;
+  grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));
+  grid-template-rows:repeat(var(--rows,7),minmax(0,1fr));
+  gap:var(--gap,clamp(2px,.36vw,4.5px));
+  width:240px;height:240px;flex:none;
 }
 .lh-tile{
   --c1:#ffe07a;--c2:#eebc2c;--c3:#b98a0e;
-  position:relative;display:block;width:100%;aspect-ratio:1;border:0;padding:0;margin:0;
+  position:relative;display:block;width:100%;height:100%;min-width:0;border:0;padding:0;margin:0;
   border-radius:22%;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(162deg,var(--c1) 0%,var(--c2) 52%,var(--c3) 100%);
   box-shadow:
@@ -1067,6 +1069,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
     0 3px 0 rgba(60,40,10,.28),0 6px 10px rgba(60,46,20,.20);
   transition:transform .16s cubic-bezier(.2,.9,.3,1.2),box-shadow .18s ease,filter .18s ease,background .25s ease;
 }
+.sc-lh .lh-tile{background:linear-gradient(162deg,var(--c1) 0%,var(--c2) 52%,var(--c3) 100%)}
 .lh-tile::before{
   content:"";position:absolute;left:13%;right:13%;top:6%;height:24%;border-radius:50%;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,0));opacity:1;transition:opacity .2s ease;
@@ -1079,7 +1082,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 }
 .lh-in{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
-  animation:lhTileIn .46s cubic-bezier(.2,1.25,.32,1) both;animation-delay:calc(var(--i,0) * 20ms);
+  animation:lhTileIn .46s cubic-bezier(.2,1.25,.32,1) both;animation-delay:calc(var(--i,0) * 12ms);
 }
 .lh-face{
   width:72%;height:72%;border-radius:50%;overflow:hidden;background:#fff;
@@ -1147,13 +1150,17 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   56%{transform:scale(1.04) rotate(3deg);opacity:1}
   100%{transform:scale(.14) rotate(10deg);opacity:0}
 }
-.sc-lh .lh-tile.is-gone{
-  pointer-events:none;cursor:default;transform:none;filter:none;
-  background:rgba(90,72,44,.075);
-  box-shadow:inset 0 2px 4px rgba(90,72,44,.18),inset 0 0 0 1px rgba(90,72,44,.10);
+/* 交换 / 落下 / 重排 */
+.sc-lh .lh-tile.is-swap{z-index:7}
+.sc-lh .lh-tile.is-swap .lh-in{animation:lhSwap .2s cubic-bezier(.3,.9,.3,1.2) both}
+@keyframes lhSwap{0%{transform:scale(1)}45%{transform:scale(.82) rotate(-5deg)}100%{transform:scale(1)}}
+.sc-lh .lh-tile.is-drop .lh-in{animation:lhDrop .27s cubic-bezier(.2,.9,.3,1.12) both}
+@keyframes lhDrop{
+  0%{transform:translateY(-16px) scale(.8);opacity:0}
+  70%{transform:translateY(1px) scale(1.02);opacity:1}
+  100%{transform:none;opacity:1}
 }
-.sc-lh .lh-tile.is-gone::before{opacity:0}
-.sc-lh .lh-tile.is-gone .lh-in{visibility:hidden;animation:none}
+.sc-lh .lh-tile.is-reshuffle .lh-in{animation:lhTileIn .42s cubic-bezier(.2,1.25,.32,1) both}
 
 /* 彩色碎屑 */
 .lh-burst{position:absolute;z-index:34;width:0;height:0;pointer-events:none}
@@ -1167,7 +1174,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   100%{transform:rotate(var(--a,0deg)) translateX(var(--d,30px)) scale(.2);opacity:0}
 }
 
-/* 配对提示条 */
+/* 消除提示条 */
 .lh-toast{
   position:absolute;left:50%;bottom:6px;z-index:35;max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   padding:3px 11px 4px;border-radius:999px;font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:.03em;color:#7a4a08;
@@ -1510,7 +1517,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .hands-wrap{top:4%;width:90%}
 }
 @media (min-width:641px) and (max-width:820px){
-  /* 平板两栏时台面很窄：省掉进度圆点，只留“已消 x / 11 对 · 试错 · 用时”；格子随宽度自动缩小 */
+  /* 平板两栏时台面很窄：省掉进度圆点，只留“已解锁 x / 11 个 · 步数 · 用时”；格子随宽度自动缩小 */
   .sc-lh .lh-dots{display:none}
   .sc-lh .lh-hud{justify-content:flex-end}
   .lh-board{padding:4px 6px 8px}
@@ -1542,7 +1549,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .qcap{padding:0 9px;font-size:9.5px;height:31px;letter-spacing:.04em}
   .qscenes{top:31px}
   .lh-board{top:28px;padding:4px 8px 8px}
-  .lh-grid{--gap:5px}
+  .lh-grid{--gap:3px}
   .lh-hud{padding:2px 8px 0;font-size:9px}
   .lh-dots{gap:3.5px}
   .lh-dot{width:5px;height:5px}
@@ -1919,7 +1926,7 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   .ppotpop{animation:none;opacity:1;transform:translate(-50%,-50%)}
   .hball{opacity:1}
   .lh-burst{display:none!important}
-  .sc-lh .lh-tile.is-pop .lh-in,.sc-lh .lh-tile.is-wrong .lh-in{animation:none!important}
+  .sc-lh .lh-tile.is-pop .lh-in,.sc-lh .lh-tile.is-wrong .lh-in,.sc-lh .lh-tile.is-swap .lh-in,.sc-lh .lh-tile.is-drop .lh-in,.sc-lh .lh-tile.is-reshuffle .lh-in{animation:none!important}
   .lh-tile,.lh-tile::before,.lh-tile .lh-face,.lh-tile .lh-in{transition:none!important}
   .lh-toast,.lh-chip,.lh-dot,.qcom-info{transition:none!important;animation:none!important}
   .lh-again{transition:none}
