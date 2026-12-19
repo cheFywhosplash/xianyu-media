@@ -34,7 +34,7 @@
 
   var Q = {
     hh: { k: '高发高效', title: '三轮车上的糖葫芦' },
-    lh: { k: '低发高效', title: '一束 11 只气球' },
+    lh: { k: '低发高效', title: '22 格 logo 消消乐' },
     hl: { k: '高发低效', title: '十根细线，十颗小球' },
     ll: { k: '低发低效', title: '一桌 9 颗台球' }
   };
@@ -176,30 +176,27 @@
     '</div>';
   }
 
-  /* ---------- 气球场景：22 只气球 = 11 个号各 2 只，点两只相同的配对消除 ---------- */
-  var LH_POS = [
-    [10, 15], [27, 13], [44, 12], [61, 13], [78, 12], [93, 16],
-    [18.5, 38], [36, 37], [53, 37], [70, 37], [86, 39],
-    [10, 61], [27, 60], [44, 59], [61, 60], [78, 59], [93, 63],
-    [18.5, 84], [36, 83], [53, 83], [70, 83], [86, 85]
-  ];
-  /* 固定配对顺序：每个号出现两次、两次点位尽量隔开，保证每次重绘布局一致 */
+  /* ---------- logo 消消乐：22 格 = 11 个号各 2 格，点两格相同的 logo 配对消除 ---------- */
+  /* 固定配对顺序：每个号出现两次、两次位置尽量隔开，保证每次重绘布局一致；最后 4 格居中排在第 4 行 */
   var LH_PAIRS = [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 4, 9, 1, 6, 10, 2, 7, 0, 8, 3, 5];
+  /* 每个号一种格子色（上亮 / 本色 / 暗面），同一号两格同色 */
+  var LH_TONES = [
+    ['#ff9a80', '#e25a3d', '#a8321f'], ['#ffc06b', '#ef9026', '#b4610d'], ['#ffe07a', '#eebc2c', '#b98a0e'],
+    ['#bfe37b', '#83b534', '#537f15'], ['#8fdcad', '#35a86f', '#1a7950'], ['#84dcd7', '#26a6a1', '#117075'],
+    ['#93c8f3', '#438fda', '#215e9f'], ['#aeb8f6', '#6874d6', '#3d49a2'], ['#cba2f1', '#9157d0', '#5e2f96'],
+    ['#f4a1ce', '#d3579f', '#96326c'], ['#e3b684', '#b77b39', '#7c4c1e']
+  ];
   var lhGame = null, lhSave = null;
 
   function lhHTML() {
     var list = Q.lh.accounts;
-    var paths = '', els = '', dots = '';
+    var els = '', dots = '';
     for (var i = 0; i < LH_PAIRS.length; i++) {
-      var pi = LH_PAIRS[i], a = list[pi], p = LH_POS[i];
-      var alt = (pi % 2 === 1) ? ' alt' : '';
-      var dl = (i * 0.085).toFixed(3), sd = (3.9 + (i % 5) * 0.34).toFixed(2);
-      var sx = ((i % 2 ? 1 : -1) * (1.2 + (i % 3) * 0.8)).toFixed(1);
-      paths += '<path class="lh-str" data-acc="' + esc(a.name) + '" d="M' + p[0] + ' ' + (p[1] + 7.5).toFixed(1) +
-        ' Q' + (p[0] * 0.55 + 20).toFixed(1) + ' ' + (p[1] + 15).toFixed(1) + ' 50 101"/>';
-      els += '<button class="qbal lh-ball' + alt + '" type="button" data-acc="' + esc(a.name) + '" data-bi="' + i + '" aria-pressed="false" aria-label="' + esc(a.name) + ' 的气球，再找一只相同的配对" ' +
-        'style="--x:' + p[0] + '%;--y:' + p[1] + '%;--z:' + (i + 1) + ';--dl:' + dl + 's;--sd:' + sd + 's;--sx:' + sx + '">' +
-        '<span class="bf"><span class="bb"></span><span class="bico"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span><span class="bk"></span></span></button>';
+      var pi = LH_PAIRS[i] % list.length, a = list[pi], tn = LH_TONES[pi % LH_TONES.length];
+      /* 前 18 格排满 3 行 6 列，最后 4 格居中在第 4 行（第 2–5 列） */
+      var pos = i >= 18 ? 'grid-area:4/' + (i - 16) + ';' : '';
+      els += '<button class="lh-tile" type="button" data-acc="' + esc(a.name) + '" data-bi="' + i + '" aria-pressed="false" aria-label="' + esc(a.name) + ' 的 logo，再找一格相同的配对" style="' + pos + '--i:' + i + ';--c1:' + tn[0] + ';--c2:' + tn[1] + ';--c3:' + tn[2] + '">' +
+        '<span class="lh-in"><span class="lh-face"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span></span></button>';
     }
     list.forEach(function (a) { dots += '<i class="lh-dot" data-dot="' + esc(a.name) + '"></i>'; });
     return '<div class="qscene sc-lh">' +
@@ -208,13 +205,12 @@
         '<span class="lh-stat"><b data-lh-done>0</b> / ' + list.length + ' 对<i>·</i>试错 <b data-lh-miss>0</b><i>·</i><span data-lh-time>00:00</span></span>' +
       '</div>' +
       '<div class="lh-board">' +
-        '<svg class="bal-strings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg>' +
-        '<div class="balloons">' + els + '</div>' +
+        '<div class="lh-grid" role="group" aria-label="低发高效 ' + list.length + ' 个号，' + LH_PAIRS.length + ' 格 logo 配对">' + els + '</div>' +
       '</div>' +
       '<div class="lh-toast" role="status" aria-live="polite"></div>' +
       '<div class="lh-clear" role="status">' +
-        '<b>11 对气球全部消除</b>' +
-        '<span data-lh-sum>11 个号的内容分析已全部解锁</span>' +
+        '<b>' + list.length + ' 对 logo 全部消除</b>' +
+        '<span data-lh-sum>' + list.length + ' 个号的内容分析已全部解锁</span>' +
         '<button class="lh-again" type="button">再来一局</button>' +
       '</div>' +
     '</div>';
@@ -226,11 +222,11 @@
   }
   function lhCapText(done, total, cleared) {
     if (root.clientWidth < 560) {
-      return cleared ? ('低发高效 · ' + total + ' 对全部消除') : ('低发高效 · 气球配对 ' + done + '/' + total);
+      return cleared ? ('低发高效 · ' + total + ' 对全部消除') : ('低发高效 · logo 配对 ' + done + '/' + total);
     }
     return cleared
-      ? ('低发高效 · 一束 ' + total * 2 + ' 只气球 · ' + total + ' 对全部消除')
-      : ('低发高效 · 一束 ' + total * 2 + ' 只气球 · 已消 ' + done + ' / ' + total + ' 对');
+      ? ('低发高效 · ' + total * 2 + ' 格 logo · ' + total + ' 对全部消除')
+      : ('低发高效 · ' + total * 2 + ' 格 logo · 已消 ' + done + ' / ' + total + ' 对');
   }
   function stopLh() {
     if (lhGame && lhGame.stop) { try { lhGame.stop(); } catch (_) {} }
@@ -249,8 +245,7 @@
     var total = Q.lh.accounts.length;
     var sv = lhSave; lhSave = null;
     var G = { sc: sc, order: [], misses: 0, ms: 0, started: false, cleared: false, t0: 0, pick: null, lock: false, timerId: 0, timers: [], toastId: 0 };
-    var balls = [].slice.call(sc.querySelectorAll('.lh-ball'));
-    var strs = [].slice.call(sc.querySelectorAll('.lh-str'));
+    var tiles = [].slice.call(sc.querySelectorAll('.lh-tile'));
     var dots = [].slice.call(sc.querySelectorAll('.lh-dot'));
     var elDone = sc.querySelector('[data-lh-done]'), elMiss = sc.querySelector('[data-lh-miss]'), elTime = sc.querySelector('[data-lh-time]');
     var elSum = sc.querySelector('[data-lh-sum]'), again = sc.querySelector('.lh-again');
@@ -320,7 +315,6 @@
       G.lock = true; G.pick = null;
       a.classList.remove('is-pick'); a.setAttribute('aria-pressed', 'false');
       a.classList.add('is-pop'); b.classList.add('is-pop');
-      strs.forEach(function (p) { if (p.getAttribute('data-acc') === name) p.classList.add('is-off'); });
       G.order.push(name);
       paintHud();
       burst(a); burst(b);
@@ -343,7 +337,7 @@
     function onClick(e) {
       if (e.target.closest && e.target.closest('.lh-again')) { if (e.preventDefault) e.preventDefault(); restartLh(); return; }
       if (G.cleared || G.lock) return;
-      var b = e.target.closest ? e.target.closest('.lh-ball') : null;
+      var b = e.target.closest ? e.target.closest('.lh-tile') : null;
       if (!b || b.disabled || b.classList.contains('is-gone') || b.classList.contains('is-pop')) return;
       if (!G.pick) { startClock(); select(b); return; }
       if (G.pick === b) { deselect(); return; }
@@ -358,7 +352,7 @@
       a.classList.remove('is-pick'); a.setAttribute('aria-pressed', 'false');
       a.classList.add('is-wrong'); b.classList.add('is-wrong');
       paintHud();
-      lhToast('不是同一个号，换一只试试');
+      lhToast('不是同一个号，换一格试试');
       after(reduce ? 140 : 440, function () {
         a.classList.remove('is-wrong'); b.classList.remove('is-wrong');
         G.pick = null; G.lock = false;
@@ -383,8 +377,7 @@
       G.order = (sv.order || []).filter(function (nm) { return !!BYNAME[nm]; });
       G.misses = sv.misses || 0; G.ms = sv.ms || 0; G.started = !!sv.started; G.cleared = !!sv.cleared;
       G.order.forEach(function (nm) {
-        balls.forEach(function (b) { if (b.getAttribute('data-acc') === nm) gone(b); });
-        strs.forEach(function (p) { if (p.getAttribute('data-acc') === nm) p.classList.add('is-off'); });
+        tiles.forEach(function (b) { if (b.getAttribute('data-acc') === nm) gone(b); });
       });
       if (G.cleared) { G.t0 = 0; sc.classList.add('is-cleared'); }
       else if (G.started) G.t0 = Date.now();
@@ -1187,7 +1180,7 @@
   function renderIdle() {
     infoEl.innerHTML = '<div class="qi-body qi-idle">' +
       '<span class="qi-kicker">怎么玩</span>' +
-      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、把台球打进洞、或把两只相同的气球配对消除，这里就换成它的数据。</p>' +
+      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、把台球打进洞、或把两格相同的 logo 配对消除，这里就换成它的数据。</p>' +
       '<div class="qi-steps"><span><i>1</i>选象限</span><span><i>2</i>等画面亮起</span><span><i>3</i>点头像 / 清台 / 配对看明细</span></div>' +
     '</div>';
   }
@@ -1216,7 +1209,7 @@
     clearTimeout(flashInfo._t);
     flashInfo._t = setTimeout(function () { infoEl.classList.remove('is-unlock'); }, 950);
   }
-  /* 气球消消乐：消掉一对，下方解锁该号的完整内容分析 */
+  /* logo 消消乐：消掉一对，下方解锁该号的完整内容分析 */
   function renderLhUnlocked(name) {
     var a = BYNAME[name]; if (!a) return;
     var g = Q.lh, rank = g.accounts.indexOf(a) + 1;
@@ -1238,7 +1231,7 @@
       '</div>' +
       lowExtra(a) +
       '<p class="qi-hint">' + (all
-        ? '11 对气球全部消除，11 个号的内容分析都已解锁；点上面任意已解锁头像回看，或在台面点「再来一局」重新开始。'
+        ? '11 对 logo 全部消除，11 个号的内容分析都已解锁；点上面任意已解锁头像回看，或在台面点「再来一局」重新开始。'
         : '点上面其他已解锁头像切换，或回到台面继续配对下一对 <span>→</span>') + '</p>' +
     '</div>';
   }
@@ -1249,7 +1242,7 @@
     var hint = id === 'll'
       ? '按住台面向后拉，辅助线会标出白球与被撞球的去向；进球后这里换成对应公众号的画像 <span>→</span>'
       : (id === 'lh'
-        ? '台面是一束 22 只气球：找出两只同一个号的球，点一下配对消除；每消一对，这里就解锁该号的内容分析 <span>→</span>'
+        ? '台面是 22 格 logo：找出两格同一个号，点一下配对消除；每消一对，这里就解锁该号的内容分析 <span>→</span>'
         : '点一下上面任意头像，看单个号的明细 <span>→</span>');
     infoEl.innerHTML = '<div class="qi-body">' +
       '<div class="qi-ghead"><span class="qi-kicker">' + g.k + ' · ' + g.count + ' 个号' + (id === 'lh' ? ' · 已解锁 ' + lhN + ' / ' + g.count : '') + '</span>' +
@@ -1327,7 +1320,7 @@
   var CAPS = {
     hh: ['高发高效 · 三轮车上的糖葫芦', '高发高效 · 三轮车'],
     hh2: ['高发高效 · 两根糖葫芦，串起 8 个号', '高发高效 · 两串糖葫芦'],
-    lh: ['低发高效 · 一束 11 只气球', '低发高效 · 一束气球'],
+    lh: ['低发高效 · 22 格 logo 消消乐', '低发高效 · logo 消消乐'],
     hl: ['高发低效 · 十根细线，十颗小球', '高发低效 · 手指垂线'],
     ll: ['低发低效 · 一桌 9 颗台球', '低发低效 · 一桌台球']
   };
@@ -1375,7 +1368,7 @@
 
   function selectQ(id) {
     if (id === 'll' && state.q === 'll') return; /* 球局进行中：再点“低发低效”不重置，清台后才有“重新摆球” */
-    if (id === 'lh' && state.q === 'lh') return; /* 气球消消乐进行中：再点“低发高效”不重置，清完 11 对才有“再来一局” */
+    if (id === 'lh' && state.q === 'lh') return; /* logo 消消乐进行中：再点“低发高效”不重置，清完 11 对才有“再来一局” */
     state.q = id; state.acc = null;
     clearHover();
     [].forEach.call(keysEl, function (k) {
@@ -1396,7 +1389,7 @@
   });
 
   scenesEl.addEventListener('click', function (e) {
-    if (state.q === 'll' || state.q === 'lh') return; /* 台球靠打进洞、气球靠配对消除，都不靠单击头像看明细 */
+    if (state.q === 'll' || state.q === 'lh') return; /* 台球靠打进洞、logo 靠配对消除，都不靠单击头像看明细 */
     var el = e.target.closest ? e.target.closest('[data-acc]') : null;
     if (!el || !state.q) return;
     var name = el.getAttribute('data-acc');
@@ -1449,7 +1442,7 @@
     }
   });
 
-  /* 窄屏：气球排得更开、个头更小 */
+  /* 窄屏：台面更窄，格子由容器宽度自动收缩 */
   function syncTight() {
     var t = stageEl.clientWidth < 360;
     var had = root.classList.contains('is-tight');
@@ -1458,7 +1451,7 @@
   }
   syncTight();
 
-  /* 尺寸变化时重排手与小球；跨过窄屏阈值时重排气球 */
+  /* 尺寸变化时重排手与小球；跨过窄屏阈值时重排 logo 格子 */
   var lastResize = null;
   function onResize() {
     clearTimeout(lastResize);
