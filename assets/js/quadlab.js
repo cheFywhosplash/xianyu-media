@@ -518,7 +518,9 @@
       var mob = root.clientWidth < 560, n = S.total;
       if (S.phase === 'rolling') return mob ? '低发低效 · 球在滚动…' : '低发低效 · 球在台上滚动…';
       if (S.cleared) return mob ? '低发低效 · 9/9 全部打进' : '低发低效 · 9 颗全部打进，可以重新摆球';
-      if (S.phase === 'settle') return mob ? ('低发低效 · 已进 ' + S.potted + '/' + n + ' · 白球归位…') : ('低发低效 · 已进 ' + S.potted + ' / ' + n + ' · 白球回到发球位…');
+      if (S.phase === 'settle') return S.cue.alive
+        ? (mob ? ('低发低效 · 已进 ' + S.potted + '/' + n + ' · 球停稳…') : ('低发低效 · 已进 ' + S.potted + ' / ' + n + ' · 球停稳，白球留在原地…'))
+        : (mob ? ('低发低效 · 白球落袋 · 回到发球位…') : ('低发低效 · 已进 ' + S.potted + ' / ' + n + ' · 白球落袋，回到发球位…'));
       if (S.potted > 0) return mob ? ('低发低效 · 已进 ' + S.potted + '/' + n + ' · 再拖一次出杆') : ('低发低效 · 已进 ' + S.potted + ' / ' + n + ' · 拖住向后拉，松手出杆');
       return mob ? '低发低效 · 按住后拉，松手出杆' : '低发低效 · 按住台面向后拉，松手出杆';
     }
@@ -781,7 +783,7 @@
       S.raf = requestAnimationFrame(tick);
     }
 
-    /* 场上停了：白球回到最下方原位，再交还击球权 */
+    /* 白球只有落袋才回到最下方发球位 */
     function placeCueHome() {
       var c = S.cue, el = c.el;
       try { el.getAnimations().forEach(function (a) { a.cancel(); }); } catch (_) {}
@@ -819,19 +821,17 @@
       setPhase('settle');
       after(240, function () {
         var c = S.cue;
-        var away = !c.alive || Math.hypot(c.x - S.home.x, c.y - S.home.y) > 0.6;
-        if (!away) { c.vx = 0; c.vy = 0; finishReturn(); return; }
-        if (reduce) { placeCueHome(); finishReturn(); return; }
+        /* 白球没落袋：停在停稳的位置，不归位，直接准备下一杆 */
         if (c.alive) {
-          var t0 = tf(c.x, c.y);
-          var an = c.el.animate([
-            { transform: t0 + ' scale(1)', opacity: 1 },
-            { transform: t0 + ' scale(.45)', opacity: 0 }
-          ], { duration: 150, easing: 'cubic-bezier(.5,.05,.8,.4)', fill: 'forwards' });
-          an.onfinish = function () { placeCueHome(); popCue(); after(210, finishReturn); };
-        } else {
-          placeCueHome(); popCue(); after(220, finishReturn);
+          c.vx = 0; c.vy = 0;
+          if (reduce) { finishReturn(); return; }
+          popCue();
+          after(130, finishReturn);
+          return;
         }
+        /* 白球落袋：才回到初始发球位 */
+        if (reduce) { placeCueHome(); finishReturn(); return; }
+        placeCueHome(); popCue(); after(220, finishReturn);
       });
     }
 
@@ -881,8 +881,7 @@
       var R = S.R;
       for (var i = 0; i < S.balls.length; i++) {
         var b = S.balls[i]; if (!b.alive) continue;
-        if (b.isCue && S.phase === 'aim') { b.x = S.home.x; b.y = S.home.y; }
-        else { b.x = clampNum(b.x * fx, R, W - R); b.y = clampNum(b.y * fy, R, H - R); }
+        b.x = clampNum(b.x * fx, R, W - R); b.y = clampNum(b.y * fy, R, H - R);
         if (b.vx || b.vy) { var f = (fx + fy) / 2; b.vx *= f; b.vy *= f; }
         draw(b);
       }
@@ -929,7 +928,13 @@
       for (var si = 0; si < S.balls.length; si++) {
         var sb = S.balls[si], sd = sv.balls[si] || { alive: false, fx: 0.5, fy: 0.5 };
         sb.vx = 0; sb.vy = 0;
-        if (sb.isCue) { sb.alive = true; sb.x = S.home.x; sb.y = S.home.y; continue; }
+        if (sb.isCue) {
+          sb.alive = true;
+          sb.x = clampNum((sd.fx || 0.5) * S.W, S.R, S.W - S.R);
+          sb.y = clampNum((sd.fy || 0.5) * S.H, S.R, S.H - S.R);
+          sb.el.style.display = ''; sb.el.style.pointerEvents = '';
+          continue;
+        }
         sb.alive = !!sd.alive;
         sb.x = clampNum((sd.fx || 0.5) * S.W, S.R, S.W - S.R);
         sb.y = clampNum((sd.fy || 0.5) * S.H, S.R, S.H - S.R);
