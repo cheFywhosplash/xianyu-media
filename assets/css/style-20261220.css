@@ -219,6 +219,21 @@ p.lead{font-size:17px;line-height:1.75;color:var(--ink);font-weight:400}
 .stat .u{font-size:16px;font-weight:700;color:var(--accent-deep);margin-left:2px}
 .stat .l{margin-top:14px;font-size:14px;color:var(--muted);line-height:1.7}
 
+/* 封面开篇：三个数字改到左侧纵列，正文堆到右侧 */
+.intro-cols{
+  display:grid;grid-template-columns:clamp(180px,30%,260px) minmax(0,1fr);
+  gap:clamp(30px,3.6vw,56px);align-items:start;
+  margin:56px 0 50px;
+}
+.intro-text{min-width:0}
+.intro-text p:first-child{margin-top:0}
+.intro-text p:last-child{margin-bottom:0}
+.intro-cols .stats{grid-template-columns:1fr;margin:0}
+.intro-cols .stat{padding:24px 2px;text-align:left;border-right:0;border-bottom:1px solid var(--line)}
+.intro-cols .stat:last-child{border-bottom:0}
+.intro-cols .stat .v{font-size:clamp(38px,3.8vw,54px)}
+.intro-cols .stat .l{margin-top:10px}
+
 /* ---------- 图表 ---------- */
 figure{margin:64px 0}
 .chart{width:100%;height:460px;position:relative}
@@ -428,6 +443,11 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .badge::after{inset:2px}
   .stats{grid-template-columns:1fr;border-bottom:0}
   .stat{border-right:0;border-bottom:1px solid var(--line);padding:26px}
+  .intro-cols{grid-template-columns:1fr;gap:0;margin:32px 0}
+  .intro-text p:first-child{margin-top:26px}
+  .intro-cols .stats{grid-template-columns:1fr;border-bottom:1px solid var(--line-2)}
+  .intro-cols .stat{padding:22px 0}
+  .intro-cols .stat .v{font-size:40px}
   .grid2,.cases{grid-template-columns:1fr}
   .flip-face{padding:22px 20px 18px}
   .flip-art{max-width:360px}
