@@ -2,7 +2,7 @@
    主标题先沿轮廓描边成型，停顿一下再填充；随后轮到副标题。
    描边阶段带金色外发光，填充成型后光晕归零。
    「有人看」三字改用毛笔字体（InkBrush 子集），重墨飞白质感；
-   落墨后像被风横着吹：从每个笔画右缘持续拉出水平墨丝、长墨痕、
+   出场与旁边文字一致（描边→填充），落墨后像被风横着吹：从每个笔画右缘持续拉出水平墨丝、长墨痕、
    细尘与碎屑（带横向拖影），平行向右飘散渐隐。 */
 (function () {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -583,14 +583,7 @@
     var p = final ? 1 : fillK;
     if (p <= 0) return;
     ctx.save();
-    if (p < 1) {
-      // 落墨：从左往右扫出
-      var xa = it.x - g.fs * .08, xb = it.x + it.w + g.fs * .08;
-      var cut = xa + (xb - xa) * (1 - Math.pow(1 - p, 2));
-      ctx.beginPath();
-      ctx.rect(xa - 4, it.y - it.bfs * .9, cut - xa + 4, it.bfs * 1.8);
-      ctx.clip();
-    }
+    if (p < 1) ctx.globalAlpha = p;          // 与旁边文字同节奏淡入
     ctx.drawImage(it.layer, -g.padL, -g.padY, g.W + g.padL + g.padR, g.H + g.padY * 2);
     ctx.restore();
   }
@@ -621,7 +614,9 @@
 
     for (var i = 0; i < g.items.length; i++) {
       var it = g.items[i];
-      if (it.brush) { drawBrushItem(ctx, g, it, fillK, final); continue; }
+      // 毛笔字与旁边文字走同一套出场：先描轮廓，最后同一时刻填充
+      ctx.font = it.brush ? it.bfont : g.font;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = it.brush ? '0px' : g.ls;
       var L = Math.max(240, Math.round(it.w * DASH_SLACK));
       ctx.textAlign = it.align;
       ctx.lineWidth = 1.25;
@@ -633,9 +628,15 @@
       if (draw > 0) ctx.strokeText(it.text, it.x, it.y);
 
       if (fillK > 0) {
-        ctx.shadowBlur = g.glow * glowK * 0.55;
-        ctx.fillStyle = rgba(it.color, fillK);
-        ctx.fillText(it.text, it.x, it.y);
+        if (it.brush) {
+          ctx.setLineDash([]);
+          ctx.shadowBlur = 0;                       // 笔触层自带墨晕，不再叠发光
+          drawBrushItem(ctx, g, it, fillK, final);
+        } else {
+          ctx.shadowBlur = g.glow * glowK * 0.55;
+          ctx.fillStyle = rgba(it.color, fillK);
+          ctx.fillText(it.text, it.x, it.y);
+        }
       }
     }
     ctx.setLineDash([]);
