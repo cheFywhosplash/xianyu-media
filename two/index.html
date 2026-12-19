@@ -158,10 +158,10 @@ const D=window.DATA, charts=[];
     return Math.round((12+k*12.5)*Math.max(.86,Math.min(1,curW/860))*10)/10;
   }
   function hintHTML(){
-    if(el.classList.contains('dm-reduce')) return '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大，跟发的号越多<span class="dm-sep">·</span>悬停看是哪些号';
+    if(el.classList.contains('dm-reduce')) return '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大，跟发的号越多<span class="dm-sep">·</span>悬停弹幕看是哪些号';
     return curW<560
       ? '<span class="dm-k">读法</span>字号越大，跟发的号越多<span class="dm-sep">·</span>点一下暂停'
-      : '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大、数字越大，跟发的号越多<span class="dm-sep">·</span>悬停看同题账号并暂停，点一下固定';
+      : '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大、数字越大，跟发的号越多<span class="dm-sep">·</span>悬停弹幕看同题账号并暂停，点一下固定';
   }
   function setDetail(i){
     const f=el.querySelector('.dm-foot'); if(!f) return;
@@ -280,8 +280,7 @@ const D=window.DATA, charts=[];
       eng.io=new IntersectionObserver(function(es){ eng.visible=es[0].isIntersecting; eng.last=performance.now(); },{threshold:.04});
       eng.io.observe(el);
     }
-    stage.addEventListener('pointerenter',function(e){ if(e.pointerType!=='touch') eng.hover=true; });
-    stage.addEventListener('pointerleave',function(){ eng.hover=false; });
+    /* 只在鼠标停在某条弹幕上时暂停；放在背景空白处照常滚动 */
     function kbFocus(){ try { return document.activeElement===stage&&stage.matches(':focus-visible'); } catch(_) { return document.activeElement===stage; } }
     eng.last=performance.now();
     function frame(now){
@@ -311,14 +310,18 @@ const D=window.DATA, charts=[];
     eng.raf=requestAnimationFrame(frame);
   }
   el.addEventListener('pointerover',function(e){
-    if(e.pointerType==='touch'||pin>=0) return;
-    const it=e.target.closest&&e.target.closest('.dm-item');
-    if(it){ setDetail(+it.dataset.idx); showTip(it); }
+    if(e.pointerType==='touch') return;
+    const it=e.target.closest&&e.target.closest('.dm-item'); if(!it) return;
+    if(live) live.hover=true;
+    if(pin>=0) return;
+    setDetail(+it.dataset.idx); showTip(it);
   });
   el.addEventListener('pointerout',function(e){
-    if(e.pointerType==='touch'||pin>=0) return;
+    if(e.pointerType==='touch') return;
     const it=e.target.closest&&e.target.closest('.dm-item'); if(!it) return;
     if(e.relatedTarget&&it.contains(e.relatedTarget)) return;
+    if(live) live.hover=false;
+    if(pin>=0) return;
     hideTip(); setDetail(-1);
   });
   el.addEventListener('click',function(e){
