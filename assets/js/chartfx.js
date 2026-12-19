@@ -74,11 +74,12 @@
 
   /* 播放一个 .fx 图表：加 .in 触发 CSS 生长 / 扫光，并滚动其中的 [data-cu] 数字 */
   FX.play = function (root) {
-    if (!root || root._fxDone) return;
+    if (!root) return;
     root._fxDone = true;
     root.classList.add('in');
     var list = root.querySelectorAll('[data-cu]');
-    [].forEach.call(list, function (n, i) {
+    [].forEach.call(list, function (n) {
+      if (n._fx0 == null) n._fx0 = n.textContent;
       var d = n.getAttribute('data-cud');
       var cf = n.getAttribute('data-cuf');
       FX.countUp(n, parseFloat(n.getAttribute('data-cu')), {
@@ -91,6 +92,80 @@
         delay: d != null ? +d : 0
       });
     });
+  };
+
+  /* 把图表复位回播放前（柱子 0 高、数字归零），用于离屏后再次入屏时重播 */
+  FX.reset = function (root) {
+    if (!root) return;
+    var bars = root.querySelectorAll('.fx-vbar,.fx-hbar');
+    [].forEach.call(bars, function (b) {
+      b._tfx = b.style.transition;
+      b.style.transition = 'none';
+    });
+    root.classList.remove('in');
+    void root.offsetWidth;
+    [].forEach.call(bars, function (b) {
+      b.style.transition = b._tfx || '';
+      delete b._tfx;
+    });
+    [].forEach.call(root.querySelectorAll('[data-cu]'), function (n) {
+      if (n._fx0 != null) n.textContent = n._fx0;
+    });
+  };
+
+  /* 浏览器“后退/前进”走 bfcache 直接还原页面时（不会重新跑入屏观察），
+     当前视口里的柱子图表重新拔起一次 */
+  var bfBound = false;
+  function bindPageshow() {
+    if (bfBound) return;
+    bfBound = true;
+    addEventListener('pageshow', function (ev) {
+      if (!ev.persisted) return;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      [].forEach.call(document.querySelectorAll('.fx'), function (r) {
+        if (!r._fxManaged || !r.isConnected) return;
+        var b = r.getBoundingClientRect();
+        if (b.bottom <= vh * 0.05 || b.top >= vh * 0.95) return;
+        FX.reset(r);
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { if (r.isConnected) FX.play(r); });
+        });
+      });
+    });
+  }
+
+  /* 柱子类图表（竖柱 / 横条）：入屏时从 0 拔起；完全离开视口后复位，再次入屏重新拔起。
+     播放前先让“0 值态”实实在在绘出一帧（双 rAF），这样即使图表一开始就在
+     视口内（如从别的页面后退回来、滚动位置被浏览器恢复），过渡也一定跑得起来。 */
+  FX.replayable = function (root, th) {
+    if (!root) return;
+    root._fxManaged = true;
+    if (reduce || !('IntersectionObserver' in window)) { FX.play(root); return; }
+    bindPageshow();
+    var seen = false, raf = 0;
+    function kick() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () {
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          if (root.isConnected) FX.play(root);
+        });
+      });
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!root.isConnected) { io.disconnect(); return; }
+        if (e.isIntersecting) {
+          seen = true;
+          kick();
+        } else if (seen) {
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          FX.reset(root);
+        }
+      });
+    }, { threshold: th == null ? 0.12 : th, rootMargin: '0px 0px -5% 0px' });
+    root._fxIO = io;
+    io.observe(root);
   };
 
   /* 重绘一帧后再播放，保证生长过渡真的触发 */
@@ -108,6 +183,7 @@
   FX.auto = function (scope) {
     var list = (scope || document).querySelectorAll('[data-fx]');
     [].forEach.call(list, function (root) {
+      if (root._fxManaged) return;
       FX.whenVisible(root, function () { FX.play(root); }, 0.15);
     });
   };
@@ -368,8 +444,10 @@
     });
     s += '</div></div></div>';
     root.innerHTML = s;
+    if (host._fxRoot && host._fxRoot._fxIO) host._fxRoot._fxIO.disconnect();
     host.innerHTML = '';
     host.appendChild(root);
+    host._fxRoot = root;
 
     var tip = opt.tip ? FX.tip(host) : null;
     function colAt(e) { return e.target.closest && e.target.closest('.fx-vcol'); }
@@ -397,7 +475,7 @@
         opt.click(+col.getAttribute('data-cat'), +col.getAttribute('data-s'), e);
       });
     }
-    FX.whenVisible(root, function () { FX.play(root); }, opt.th != null ? opt.th : 0.12);
+    FX.replayable(root, opt.th != null ? opt.th : 0.12);
     return root;
   };
 
@@ -448,8 +526,10 @@
       s += '</span></div>';
     });
     root.innerHTML = s;
+    if (host._fxRoot && host._fxRoot._fxIO) host._fxRoot._fxIO.disconnect();
     host.innerHTML = '';
     host.appendChild(root);
+    host._fxRoot = root;
 
     var tip = opt.tip ? FX.tip(host) : null;
     function rowAt(e) { return e.target.closest && e.target.closest('.fx-hrow'); }
@@ -480,7 +560,7 @@
         opt.click(+el.getAttribute('data-i'), e);
       });
     }
-    FX.whenVisible(root, function () { FX.play(root); }, opt.th != null ? opt.th : 0.12);
+    FX.replayable(root, opt.th != null ? opt.th : 0.12);
     return root;
   };
 

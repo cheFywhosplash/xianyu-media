@@ -1652,7 +1652,8 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   transition:transform .25s cubic-bezier(.22,1.2,.32,1)}
 .fx-vcol:hover{transform:translateY(-3px)}
 .fx-vbar{width:100%;height:0;border-radius:4px 4px 1px 1px;overflow:hidden;
-  transition:height var(--vd,.95s) cubic-bezier(.22,1.18,.32,1) var(--d,0s),filter .25s ease,box-shadow .25s ease}
+  transform-origin:50% 100%;
+  transition:height var(--vd,1.05s) cubic-bezier(.2,1.42,.34,1) var(--d,0s),filter .25s ease,box-shadow .25s ease}
 .fx.in .fx-vbar{height:var(--h)}
 .fx-vbar::after{content:"";position:absolute;left:0;right:0;top:0;height:46%;border-radius:inherit;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,0));opacity:0}
