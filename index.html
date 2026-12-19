@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>活跃的假象｜38 个县级融媒体公众号的 4,668 篇推文</title>
-<link rel="stylesheet" href="assets/css/style-20261220.css?v=24">
+<link rel="stylesheet" href="assets/css/style-20261220.css?v=25">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -98,9 +98,10 @@
   </div>
 </footer>
 
+<script src="assets/js/badges.js?v=20261204e"></script>
 <script src="assets/js/data.js?v=20261215"></script>
 <script src="assets/js/common.js?v=20261221"></script>
-<script src="assets/js/chartfx.js?v=20261228"></script>
+<script src="assets/js/chartfx.js?v=20261229"></script>
 <script>
 const D = window.DATA, A = D.accounts;
 const rgb = c => 'rgb(' + c.map(v => Math.round(v)).join(',') + ')';
@@ -181,6 +182,9 @@ const axisOf = (maxV) => {
       const t = n > 1 ? Math.pow(i / (n - 1), .55) : 0;
       return fxTone(HI.map((v, k) => Math.round(v + (LO[k] - v) * t)));
     };
+    const AVATAR = {};
+    (window.BADGES || []).forEach(b => { AVATAR[b.n] = b.s; });
+    const avOf = name => (AVATAR[name] || '').replace(/^assets\//, '../');
     FX.vbars(el, {
       cls: 'fx-c1',
       aria: (id === 'root' ? '全部省份' : nameOf(id)) + ' 的柱状图，共 ' + n + ' 项',
@@ -190,6 +194,11 @@ const axisOf = (maxV) => {
         cls: 'fx-amber',
         values: vals,
         css: i => colorAt(i),
+        avatar: i => {
+          if (id.indexOf('a:') === 0) return avOf(id.slice(2));
+          if (id.indexOf('p:') === 0) return avOf(rows[i][0]);
+          return '';
+        },
         num: true,
         cuf: leaf ? 'int' : 'wan',
         suf: leaf && !narrow ? ' 篇' : '',
@@ -290,7 +299,6 @@ const axisOf = (maxV) => {
   });
 })();
 </script>
-<script src="assets/js/badges.js?v=20261204e"></script>
 <script src="assets/js/cover-badges.js?v=20261217"></script>
 <script src="assets/js/doodles.js?v=20261219"></script>
 </body>

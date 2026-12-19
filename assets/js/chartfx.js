@@ -430,11 +430,13 @@
           }
         }
         var bcss = typeof se.css === 'function' ? se.css(i) : se.css;
+        var av = typeof se.avatar === 'function' ? se.avatar(i) : (se.avatar ? se.avatar[i] : '');
+        var barStyle = (bcss || '') + (av ? (bcss && bcss.slice(-1) !== ';' ? ';' : '') + "--av:url('" + String(av).replace(/'/g, '%27') + "')" : '');
         if (se.halo) {
           var hc = typeof se.halo === 'function' ? se.halo(i) : '';
           s += '<i class="fx-halo" style="' + (hc ? '--h1:' + hc : '') + '"></i>';
         }
-        s += '<div class="fx-vbar fx-bar ' + (se.cls || 'fx-amber') + (se.barCls ? ' ' + se.barCls : '') + '"' + (bcss ? ' style="' + bcss + '"' : '') + '></div></div>';
+        s += '<div class="fx-vbar fx-bar ' + (se.cls || 'fx-amber') + (se.barCls ? ' ' + se.barCls : '') + (av ? ' fx-av' : '') + '"' + (barStyle ? ' style="' + barStyle + '"' : '') + '></div></div>';
       });
       s += '</div>';
     });
