@@ -176,26 +176,228 @@
     '</div>';
   }
 
-  /* ---------- 气球场景 ---------- */
+  /* ---------- 气球场景：22 只气球 = 11 个号各 2 只，点两只相同的配对消除 ---------- */
+  var LH_POS = [
+    [10, 15], [27, 13], [44, 12], [61, 13], [78, 12], [93, 16],
+    [18.5, 38], [36, 37], [53, 37], [70, 37], [86, 39],
+    [10, 61], [27, 60], [44, 59], [61, 60], [78, 59], [93, 63],
+    [18.5, 84], [36, 83], [53, 83], [70, 83], [86, 85]
+  ];
+  /* 固定配对顺序：每个号出现两次、两次点位尽量隔开，保证每次重绘布局一致 */
+  var LH_PAIRS = [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 4, 9, 1, 6, 10, 2, 7, 0, 8, 3, 5];
+  var lhGame = null, lhSave = null;
+
   function lhHTML() {
     var list = Q.lh.accounts;
-    var tight = root.classList.contains('is-tight');
-    var POS = tight
-      ? [[17, 15], [42, 13], [66, 17], [89, 14], [13, 48], [38, 52], [63, 48], [88, 51], [20, 84], [45, 81], [70, 84]]
-      : [[44, 15], [58, 20], [24, 31], [47, 36], [73, 32], [32, 54], [55, 57], [80, 52], [20, 73], [44, 78], [67, 76]];
-    var paths = '', els = '';
-    for (var i = 0; i < list.length; i++) {
-      var a = list[i], p = POS[i], alt = (i % 3 === 1) ? ' alt' : '';
-      var dl = (i * 0.23).toFixed(2), sd = (4.2 + (i % 5) * 0.36).toFixed(2);
-      var sx = ((i % 2 ? 1 : -1) * (1.6 + (i % 3) * 1.3)).toFixed(1);
-      paths += '<path d="M' + p[0] + ' ' + (p[1] + 10) + ' Q' + (p[0] * 0.55 + 20) + ' ' + (p[1] + 22) + ' 50 101"/>';
-      els += '<button class="qbal' + alt + '" type="button" data-acc="' + esc(a.name) + '" aria-label="查看 ' + esc(a.name) + ' 的数据" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--z:' + (i + 1) + ';--dl:' + dl + 's;--sd:' + sd + 's;--sx:' + sx + '">' +
+    var paths = '', els = '', dots = '';
+    for (var i = 0; i < LH_PAIRS.length; i++) {
+      var pi = LH_PAIRS[i], a = list[pi], p = LH_POS[i];
+      var alt = (pi % 2 === 1) ? ' alt' : '';
+      var dl = (i * 0.085).toFixed(3), sd = (3.9 + (i % 5) * 0.34).toFixed(2);
+      var sx = ((i % 2 ? 1 : -1) * (1.2 + (i % 3) * 0.8)).toFixed(1);
+      paths += '<path class="lh-str" data-acc="' + esc(a.name) + '" d="M' + p[0] + ' ' + (p[1] + 7.5).toFixed(1) +
+        ' Q' + (p[0] * 0.55 + 20).toFixed(1) + ' ' + (p[1] + 15).toFixed(1) + ' 50 101"/>';
+      els += '<button class="qbal lh-ball' + alt + '" type="button" data-acc="' + esc(a.name) + '" data-bi="' + i + '" aria-pressed="false" aria-label="' + esc(a.name) + ' 的气球，再找一只相同的配对" ' +
+        'style="--x:' + p[0] + '%;--y:' + p[1] + '%;--z:' + (i + 1) + ';--dl:' + dl + 's;--sd:' + sd + 's;--sx:' + sx + '">' +
         '<span class="bf"><span class="bb"></span><span class="bico"><img src="' + avOf(a) + '" alt="" loading="lazy" decoding="async" draggable="false"></span><span class="bk"></span></span></button>';
     }
+    list.forEach(function (a) { dots += '<i class="lh-dot" data-dot="' + esc(a.name) + '"></i>'; });
     return '<div class="qscene sc-lh">' +
-      '<svg class="bal-strings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg>' +
-      '<div class="balloons">' + els + '</div>' +
+      '<div class="lh-hud">' +
+        '<span class="lh-dots" aria-hidden="true">' + dots + '</span>' +
+        '<span class="lh-stat"><b data-lh-done>0</b> / ' + list.length + ' 对<i>·</i>试错 <b data-lh-miss>0</b><i>·</i><span data-lh-time>00:00</span></span>' +
+      '</div>' +
+      '<div class="lh-board">' +
+        '<svg class="bal-strings" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg>' +
+        '<div class="balloons">' + els + '</div>' +
+      '</div>' +
+      '<div class="lh-toast" role="status" aria-live="polite"></div>' +
+      '<div class="lh-clear" role="status">' +
+        '<b>11 对气球全部消除</b>' +
+        '<span data-lh-sum>11 个号的内容分析已全部解锁</span>' +
+        '<button class="lh-again" type="button">再来一局</button>' +
+      '</div>' +
     '</div>';
+  }
+
+  function lhFmtTime(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function lhCapText(done, total, cleared) {
+    if (root.clientWidth < 560) {
+      return cleared ? ('低发高效 · ' + total + ' 对全部消除') : ('低发高效 · 气球配对 ' + done + '/' + total);
+    }
+    return cleared
+      ? ('低发高效 · 一束 ' + total * 2 + ' 只气球 · ' + total + ' 对全部消除')
+      : ('低发高效 · 一束 ' + total * 2 + ' 只气球 · 已消 ' + done + ' / ' + total + ' 对');
+  }
+  function stopLh() {
+    if (lhGame && lhGame.stop) { try { lhGame.stop(); } catch (_) {} }
+    lhGame = null;
+  }
+  function restartLh() {
+    if (state.q !== 'lh') return;
+    stopLh(); lhSave = null; state.acc = null;
+    markPicked(null);
+    renderSummary('lh');
+    showScene('lh', true);
+  }
+
+  function startLhGame() {
+    var sc = scenesEl.querySelector('.sc-lh'); if (!sc) return;
+    var total = Q.lh.accounts.length;
+    var sv = lhSave; lhSave = null;
+    var G = { sc: sc, order: [], misses: 0, ms: 0, started: false, cleared: false, t0: 0, pick: null, lock: false, timerId: 0, timers: [], toastId: 0 };
+    var balls = [].slice.call(sc.querySelectorAll('.lh-ball'));
+    var strs = [].slice.call(sc.querySelectorAll('.lh-str'));
+    var dots = [].slice.call(sc.querySelectorAll('.lh-dot'));
+    var elDone = sc.querySelector('[data-lh-done]'), elMiss = sc.querySelector('[data-lh-miss]'), elTime = sc.querySelector('[data-lh-time]');
+    var elSum = sc.querySelector('[data-lh-sum]'), again = sc.querySelector('.lh-again');
+    var board = sc.querySelector('.lh-board'), toastEl = sc.querySelector('.lh-toast');
+    lhGame = G;
+
+    function after(ms, fn) { var id = setTimeout(fn, ms); G.timers.push(id); return id; }
+    function curMs() { return G.ms + (G.t0 ? Date.now() - G.t0 : 0); }
+    function paintHud() {
+      elDone.textContent = G.order.length;
+      elMiss.textContent = G.misses;
+      elTime.textContent = lhFmtTime(G.cleared ? G.ms : (G.started ? curMs() : 0));
+      dots.forEach(function (d) { d.classList.toggle('is-on', G.order.indexOf(d.getAttribute('data-dot')) >= 0); });
+      capT.textContent = lhCapText(G.order.length, total, G.cleared);
+    }
+    function startClock() { if (G.started || G.cleared || G.t0) return; G.started = true; G.t0 = Date.now(); }
+    function lhToast(txt) {
+      if (!toastEl) return;
+      toastEl.textContent = txt;
+      toastEl.classList.add('on');
+      clearTimeout(G.toastId);
+      G.toastId = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
+    }
+    function gone(b) {
+      b.classList.remove('is-pick', 'is-wrong');
+      b.classList.add('is-gone');
+      b.disabled = true;
+      b.setAttribute('aria-pressed', 'false');
+    }
+    function showClear() {
+      if (elSum) elSum.textContent = '用时 ' + lhFmtTime(G.ms) + ' · 试错 ' + G.misses + ' 次 · ' + total + ' 个号的内容分析已全部解锁';
+      clearTimeout(G.toastId);
+      if (toastEl) toastEl.classList.remove('on');
+      sc.classList.add('is-cleared');
+      paintHud();
+      after(60, function () { try { again.focus({ preventScroll: true }); } catch (_) {} });
+    }
+    /* 消除时的彩色小碎屑 */
+    function burst(b) {
+      if (reduce) return;
+      var d = b.offsetWidth;
+      var sp = document.createElement('span');
+      sp.className = 'lh-burst';
+      sp.style.left = b.offsetLeft.toFixed(1) + 'px';
+      sp.style.top = b.offsetTop.toFixed(1) + 'px';
+      var cols = ['#f8c45e', '#e46a55', '#79b4e8', '#fff6dd', '#dd8a0c', '#b23a2c'];
+      var h = '';
+      for (var i = 0; i < 12; i++) {
+        var ang = Math.round(i * 30 + (i % 2 ? 12 : -8));
+        var dist = Math.round(d * (0.66 + (i % 3) * 0.17));
+        h += '<i style="--a:' + ang + 'deg;--d:' + dist + 'px;--c:' + cols[i % cols.length] + ';--sz:' + (4 + (i % 3) * 1.6).toFixed(1) + 'px"></i>';
+      }
+      sp.innerHTML = h;
+      board.appendChild(sp);
+      setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 760);
+    }
+    function select(b) {
+      G.pick = b;
+      b.classList.add('is-pick');
+      b.setAttribute('aria-pressed', 'true');
+    }
+    function deselect() {
+      if (G.pick) { G.pick.classList.remove('is-pick'); G.pick.setAttribute('aria-pressed', 'false'); }
+      G.pick = null;
+    }
+    function match(a, b, name) {
+      G.lock = true; G.pick = null;
+      a.classList.remove('is-pick'); a.setAttribute('aria-pressed', 'false');
+      a.classList.add('is-pop'); b.classList.add('is-pop');
+      strs.forEach(function (p) { if (p.getAttribute('data-acc') === name) p.classList.add('is-off'); });
+      G.order.push(name);
+      paintHud();
+      burst(a); burst(b);
+      lhToast('配对成功 · 已解锁「' + name + '」的内容分析 ↓');
+      after(reduce ? 40 : 170, function () {
+        state.acc = name;
+        renderLhUnlocked(name);
+        flashInfo();
+      });
+      after(reduce ? 160 : 520, function () {
+        gone(a); gone(b);
+        G.lock = false;
+        if (G.order.length >= total) {
+          G.cleared = true; G.ms = curMs(); G.t0 = 0;
+          paintHud();
+          after(reduce ? 60 : 320, showClear);
+        }
+      });
+    }
+    function onClick(e) {
+      if (e.target.closest && e.target.closest('.lh-again')) { if (e.preventDefault) e.preventDefault(); restartLh(); return; }
+      if (G.cleared || G.lock) return;
+      var b = e.target.closest ? e.target.closest('.lh-ball') : null;
+      if (!b || b.disabled || b.classList.contains('is-gone') || b.classList.contains('is-pop')) return;
+      if (!G.pick) { startClock(); select(b); return; }
+      if (G.pick === b) { deselect(); return; }
+      var name = b.getAttribute('data-acc');
+      if (name === G.pick.getAttribute('data-acc')) match(G.pick, b, name);
+      else { deselectWrong(b); }
+    }
+    /* 选错：保留第一只的错状态一起抖，再一起复位 */
+    function deselectWrong(b) {
+      var a = G.pick;
+      G.lock = true; G.misses++;
+      a.classList.remove('is-pick'); a.setAttribute('aria-pressed', 'false');
+      a.classList.add('is-wrong'); b.classList.add('is-wrong');
+      paintHud();
+      lhToast('不是同一个号，换一只试试');
+      after(reduce ? 140 : 440, function () {
+        a.classList.remove('is-wrong'); b.classList.remove('is-wrong');
+        G.pick = null; G.lock = false;
+      });
+    }
+
+    G.snapshot = function () {
+      if (G.t0) { G.ms += Date.now() - G.t0; G.t0 = 0; }
+      return { order: G.order.slice(), misses: G.misses, ms: G.ms, started: G.started, cleared: G.cleared };
+    };
+    G.stop = function () {
+      if (G.t0) { G.ms += Date.now() - G.t0; G.t0 = 0; }
+      if (G.timerId) { clearInterval(G.timerId); G.timerId = 0; }
+      G.timers.forEach(clearTimeout); G.timers = [];
+      clearTimeout(G.toastId); G.toastId = 0;
+      sc.removeEventListener('click', onClick);
+      G.pick = null; G.lock = false;
+    };
+
+    /* 还原：从别的象限切回来 / 窄屏重排，进度与已解锁清单都保留 */
+    if (sv) {
+      G.order = (sv.order || []).filter(function (nm) { return !!BYNAME[nm]; });
+      G.misses = sv.misses || 0; G.ms = sv.ms || 0; G.started = !!sv.started; G.cleared = !!sv.cleared;
+      G.order.forEach(function (nm) {
+        balls.forEach(function (b) { if (b.getAttribute('data-acc') === nm) gone(b); });
+        strs.forEach(function (p) { if (p.getAttribute('data-acc') === nm) p.classList.add('is-off'); });
+      });
+      if (G.cleared) { G.t0 = 0; sc.classList.add('is-cleared'); }
+      else if (G.started) G.t0 = Date.now();
+    }
+    paintHud();
+    if (G.cleared) showClear();
+    G.timerId = setInterval(function () { if (!G.cleared) elTime.textContent = lhFmtTime(G.started ? curMs() : 0); }, 250);
+    sc.addEventListener('click', onClick);
+    if (G.order.length) {
+      var cur = (state.acc && G.order.indexOf(state.acc) >= 0) ? state.acc : G.order[G.order.length - 1];
+      state.acc = cur;
+      renderLhUnlocked(cur);
+    }
   }
 
   /* ---------- 两只手 + 十颗垂线小球 ---------- */
@@ -985,15 +1187,72 @@
   function renderIdle() {
     infoEl.innerHTML = '<div class="qi-body qi-idle">' +
       '<span class="qi-kicker">怎么玩</span>' +
-      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、或把台球打进洞，这里就换成它的数据。</p>' +
-      '<div class="qi-steps"><span><i>1</i>选象限</span><span><i>2</i>等画面亮起</span><span><i>3</i>点头像看明细</span></div>' +
+      '<p class="qi-desc">左边四个按键，对应四个象限。<br>按一下，右边画面闪出一组号；点任意头像、把台球打进洞、或把两只相同的气球配对消除，这里就换成它的数据。</p>' +
+      '<div class="qi-steps"><span><i>1</i>选象限</span><span><i>2</i>等画面亮起</span><span><i>3</i>点头像 / 清台 / 配对看明细</span></div>' +
+    '</div>';
+  }
+
+  function lhOrderNow() {
+    if (lhGame && lhGame.order) return lhGame.order;
+    if (lhSave && lhSave.order) return lhSave.order;
+    return [];
+  }
+  function lhChipsHtml(cur) {
+    var order = lhOrderNow();
+    if (!order.length) return '';
+    var s = '<div class="lh-chips" role="group" aria-label="已解锁的内容分析"><span class="lh-chips-t">已解锁内容分析</span>';
+    order.forEach(function (nm) {
+      var a = BYNAME[nm]; if (!a) return;
+      s += '<button type="button" class="lh-chip' + (nm === cur ? ' is-on' : '') + '" data-lh-acc="' + esc(nm) + '" aria-label="查看 ' + esc(nm) + ' 的内容分析">' +
+        '<img src="' + avOf(a) + '" alt=""><span>' + esc(nm) + '</span></button>';
+    });
+    return s + '</div>';
+  }
+  function flashInfo() {
+    if (!infoEl) return;
+    infoEl.classList.remove('is-unlock');
+    void infoEl.offsetWidth;
+    infoEl.classList.add('is-unlock');
+    clearTimeout(flashInfo._t);
+    flashInfo._t = setTimeout(function () { infoEl.classList.remove('is-unlock'); }, 950);
+  }
+  /* 气球消消乐：消掉一对，下方解锁该号的完整内容分析 */
+  function renderLhUnlocked(name) {
+    var a = BYNAME[name]; if (!a) return;
+    var g = Q.lh, rank = g.accounts.indexOf(a) + 1;
+    var order = lhOrderNow(), n = order.length, all = n >= g.count;
+    infoEl.innerHTML = '<div class="qi-body">' +
+      '<div class="qi-ghead pool-head"><span class="qi-kicker">低发高效 · 已解锁 <b>' + n + '</b> / ' + g.count + '</span>' +
+        '<span class="qi-tag">' + (all ? '11 对全部消除' : '配对成功') + '</span></div>' +
+      lhChipsHtml(name) +
+      '<div class="qi-acchead pool-acc">' +
+        '<img class="qi-face" src="' + avOf(a) + '" alt="">' +
+        '<div class="qi-who"><div class="qi-name">' + esc(a.name) + '</div>' +
+        '<div class="qi-sub">' + esc(a.prov) + ' · ' + g.k + ' · 组内第 ' + rank + ' 位</div></div>' +
+      '</div>' +
+      '<div class="qi-grid">' +
+        '<div><b>' + rateStr(a.rate) + '</b><span>条 / 活跃日</span></div>' +
+        '<div><b>' + fmtFull(a.mean) + '</b><span>篇均阅读</span></div>' +
+        '<div><b>' + fmt(a.total) + '</b><span>样本总阅读</span></div>' +
+        '<div><b>' + pct(a.total / g.total * 100) + '</b><span>占本组阅读</span></div>' +
+      '</div>' +
+      lowExtra(a) +
+      '<p class="qi-hint">' + (all
+        ? '11 对气球全部消除，11 个号的内容分析都已解锁；点上面任意已解锁头像回看，或在台面点「再来一局」重新开始。'
+        : '点上面其他已解锁头像切换，或回到台面继续配对下一对 <span>→</span>') + '</p>' +
     '</div>';
   }
 
   function renderSummary(id) {
     var g = Q[id];
+    var lhN = id === 'lh' ? lhOrderNow().length : 0;
+    var hint = id === 'll'
+      ? '按住台面向后拉，辅助线会标出白球与被撞球的去向；进球后这里换成对应公众号的画像 <span>→</span>'
+      : (id === 'lh'
+        ? '台面是一束 22 只气球：找出两只同一个号的球，点一下配对消除；每消一对，这里就解锁该号的内容分析 <span>→</span>'
+        : '点一下上面任意头像，看单个号的明细 <span>→</span>');
     infoEl.innerHTML = '<div class="qi-body">' +
-      '<div class="qi-ghead"><span class="qi-kicker">' + g.k + ' · ' + g.count + ' 个号</span>' +
+      '<div class="qi-ghead"><span class="qi-kicker">' + g.k + ' · ' + g.count + ' 个号' + (id === 'lh' ? ' · 已解锁 ' + lhN + ' / ' + g.count : '') + '</span>' +
       '<span class="qi-tag">推文 ' + pct(g.nShare) + ' → 阅读 ' + pct(g.tShare) + '</span></div>' +
       '<p class="qi-desc">' + g.desc + '</p>' +
       '<div class="qi-grid">' +
@@ -1002,9 +1261,8 @@
         '<div><b>' + pct(g.tShare) + '</b><span>占全部阅读</span></div>' +
         '<div><b>' + fmtFull(Math.round(g.mean)) + '</b><span>组内篇均阅读</span></div>' +
       '</div>' +
-      '<p class="qi-hint">' + (id === 'll'
-        ? '按住台面向后拉，辅助线会标出白球与被撞球的去向；进球后这里换成对应公众号的画像 <span>→</span>'
-        : '点一下上面任意头像，看单个号的明细 <span>→</span>') + '</p>' +
+      (id === 'lh' ? lhChipsHtml('') : '') +
+      '<p class="qi-hint">' + hint + '</p>' +
     '</div>';
   }
 
@@ -1084,7 +1342,11 @@
     if (!fresh && pool && pool.snapshot) {
       try { llSave = pool.snapshot(); } catch (_) {}
     }
+    if (!fresh && lhGame && lhGame.snapshot) {
+      try { lhSave = lhGame.snapshot(); } catch (_) {}
+    }
     stopPool();
+    stopLh();
     state.poolPot = null;
     capH.textContent = '';
     setCap(id);
@@ -1108,10 +1370,12 @@
     }
     if (id === 'hl') requestAnimationFrame(function () { requestAnimationFrame(layoutHands); });
     if (id === 'll') startPool();
+    if (id === 'lh') startLhGame();
   }
 
   function selectQ(id) {
     if (id === 'll' && state.q === 'll') return; /* 球局进行中：再点“低发低效”不重置，清台后才有“重新摆球” */
+    if (id === 'lh' && state.q === 'lh') return; /* 气球消消乐进行中：再点“低发高效”不重置，清完 11 对才有“再来一局” */
     state.q = id; state.acc = null;
     clearHover();
     [].forEach.call(keysEl, function (k) {
@@ -1132,7 +1396,7 @@
   });
 
   scenesEl.addEventListener('click', function (e) {
-    if (state.q === 'll') return; /* 台球桌上的球靠自己打进洞，不靠点击看头像 */
+    if (state.q === 'll' || state.q === 'lh') return; /* 台球靠打进洞、气球靠配对消除，都不靠单击头像看明细 */
     var el = e.target.closest ? e.target.closest('[data-acc]') : null;
     if (!el || !state.q) return;
     var name = el.getAttribute('data-acc');
@@ -1166,6 +1430,16 @@
       renderPoolPots();
       var again = infoEl.querySelector('[data-pg="' + dir + '"]');
       if (again) { try { again.focus({ preventScroll: true }); } catch (_) {} }
+      return;
+    }
+    var chip = e.target.closest ? e.target.closest('[data-lh-acc]') : null;
+    if (chip && state.q === 'lh') {
+      var cname = chip.getAttribute('data-lh-acc');
+      var ord = lhOrderNow();
+      if (ord.indexOf(cname) >= 0) {
+        state.acc = cname;
+        renderLhUnlocked(cname);
+      }
       return;
     }
     if (e.target.closest && e.target.closest('[data-back]')) {

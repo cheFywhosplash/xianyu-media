@@ -1096,6 +1096,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 .qbal.alt .bk{border-top-color:#8fb4d2}
 .qbal:hover .bico,.qbal:focus-visible .bico{box-shadow:0 0 0 3px rgba(248,196,94,.95),0 0 0 4.5px rgba(24,44,66,.45),0 2px 6px rgba(10,30,50,.3)}
 .qcom.is-tight .qbal{width:clamp(38px,16%,46px)}
+.qcom.is-tight .sc-lh .qbal{width:clamp(34px,13.2%,42px)}
 .qcom.is-tight .qbal .bico{width:46%}
 .qcom.is-tight .qbal .bk{border-left-width:4px;border-right-width:4px;border-top-width:6px}
 .qbal.is-on .bico{box-shadow:0 0 0 3px var(--accent),0 0 0 4.5px rgba(24,44,66,.5),0 2px 6px rgba(10,30,50,.3);transform:translate(-50%,-50%) scale(1.06)}
@@ -1104,6 +1105,117 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   34%{transform:translate(calc(var(--sx,3)*1px),-8px) rotate(1.3deg)}
   67%{transform:translate(calc(var(--sx,3)*-.6px),3px) rotate(-.7deg)}
 }
+
+/* --- 低发高效：气球消消乐（22 只 = 11 个号各 2 只，点两只相同的配对消除，解锁下方内容分析） --- */
+.sc-lh .qbal{width:clamp(44px,10.6%,56px);transition:z-index 0s,transform .18s ease,opacity .2s ease}
+.lh-hud{
+  position:absolute;left:0;right:0;top:0;height:30px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:2px 12px 0;pointer-events:none;font-size:10px;line-height:1;letter-spacing:.02em;color:var(--muted);
+}
+.lh-dots{display:inline-flex;align-items:center;gap:5px}
+.lh-dot{
+  display:block;width:6px;height:6px;border-radius:50%;background:rgba(253,247,233,.8);border:1px solid rgba(90,72,44,.4);
+  box-shadow:inset 0 1px 1px rgba(90,72,44,.12);
+  transition:background .25s ease,border-color .25s ease,transform .25s ease,box-shadow .25s ease;
+}
+.lh-dot.is-on{background:linear-gradient(180deg,#f8c45e,#dd8a0c);border-color:#a8640a;box-shadow:0 0 0 2px rgba(221,138,12,.16),0 1px 2px rgba(120,70,10,.3);transform:scale(1.14)}
+.lh-stat{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lh-stat b{font-weight:800;color:var(--ink-2);font-size:11px}
+.lh-stat i{font-style:normal;margin:0 3px;color:rgba(90,72,44,.42)}
+.lh-stat [data-lh-time]{display:inline-block;min-width:32px;text-align:right;font-weight:700;color:var(--accent-deep)}
+.lh-board{position:absolute;left:0;right:0;top:30px;bottom:0}
+.lh-str{transition:opacity .35s ease}
+.lh-str.is-off{opacity:0}
+
+/* 选中 / 选错 / 消除 */
+.sc-lh .qbal.is-pick{z-index:29;transform:translate(-50%,-50%) scale(1.09)}
+.sc-lh .qbal.is-pick .bb{
+  box-shadow:inset -8px -12px 18px rgba(8,40,80,.28),inset 5px 6px 12px rgba(255,255,255,.25),
+    0 0 0 3px rgba(248,196,94,.96),0 0 0 5px rgba(168,99,10,.46),0 10px 18px rgba(90,60,20,.28);
+}
+.sc-lh .qbal.is-pick .bico{
+  box-shadow:0 0 0 3px var(--accent),0 0 0 4.5px rgba(24,44,66,.5),0 2px 6px rgba(10,30,50,.3);
+  transform:translate(-50%,-50%) scale(1.06);
+}
+.sc-lh .qbal.is-wrong{z-index:28}
+.sc-lh .qbal.is-wrong .bf{animation:lhShake .42s cubic-bezier(.36,.07,.19,.97) both}
+.sc-lh .qbal.is-wrong .bb{
+  box-shadow:inset -8px -12px 18px rgba(8,40,80,.28),0 0 0 3px rgba(192,57,43,.88),0 0 0 5px rgba(192,57,43,.3),0 8px 14px rgba(40,70,100,.16);
+}
+@keyframes lhShake{
+  0%,100%{transform:translate(0,0) rotate(0)}
+  15%{transform:translate(-6px,1px) rotate(-4deg)}
+  30%{transform:translate(6px,-1px) rotate(3.6deg)}
+  45%{transform:translate(-5px,0) rotate(-3deg)}
+  60%{transform:translate(4px,0) rotate(2.4deg)}
+  80%{transform:translate(-2px,0) rotate(-1deg)}
+}
+.sc-lh .qbal.is-pop{z-index:33;pointer-events:none}
+.sc-lh .qbal.is-pop .bf{animation:lhPop .46s cubic-bezier(.22,.8,.3,1) both}
+@keyframes lhPop{
+  0%{transform:scale(1) rotate(0);opacity:1}
+  32%{transform:scale(1.24) rotate(-5deg);opacity:1}
+  100%{transform:scale(.16) rotate(12deg);opacity:0}
+}
+.sc-lh .qbal.is-gone{opacity:0;pointer-events:none;visibility:hidden}
+
+/* 彩色碎屑 */
+.lh-burst{position:absolute;z-index:34;width:0;height:0;pointer-events:none}
+.lh-burst i{
+  position:absolute;left:0;top:0;width:var(--sz,5px);height:var(--sz,5px);margin:calc(var(--sz,5px) / -2);border-radius:50%;
+  background:var(--c,#f8a602);opacity:0;animation:lhBurst .66s cubic-bezier(.15,.65,.3,1) both;
+}
+@keyframes lhBurst{
+  0%{transform:rotate(var(--a,0deg)) translateX(4px) scale(.4);opacity:1}
+  65%{opacity:1}
+  100%{transform:rotate(var(--a,0deg)) translateX(var(--d,30px)) scale(.2);opacity:0}
+}
+
+/* 配对提示条 */
+.lh-toast{
+  position:absolute;left:50%;bottom:6px;z-index:35;max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:3px 11px 4px;border-radius:999px;font-size:10.5px;line-height:1.5;font-weight:700;letter-spacing:.03em;color:#7a4a08;
+  background:linear-gradient(180deg,#fffaf0,#fbe8bf);border:1px solid rgba(168,99,10,.55);box-shadow:0 4px 10px rgba(120,80,20,.18);
+  opacity:0;pointer-events:none;transform:translate(-50%,6px);transition:opacity .22s ease,transform .22s ease;
+}
+.lh-toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 全部消除 */
+.lh-clear{
+  position:absolute;inset:0;z-index:36;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;text-align:center;
+  background:radial-gradient(ellipse at 50% 50%,rgba(253,247,233,.95) 0%,rgba(250,240,220,.88) 56%,rgba(250,240,220,.42) 100%);
+  opacity:0;pointer-events:none;transition:opacity .35s ease;
+}
+.sc-lh.is-cleared .lh-clear{opacity:1;pointer-events:auto}
+.lh-clear b{font-size:clamp(16px,1.75vw,22px);font-weight:900;line-height:1.25;letter-spacing:.08em;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.lh-clear span{font-size:11px;line-height:1.65;letter-spacing:.03em;color:var(--muted)}
+.lh-again{
+  margin-top:5px;font:inherit;font-size:12.5px;font-weight:700;line-height:1.2;letter-spacing:.08em;color:var(--ink);
+  background:linear-gradient(180deg,#fffaf0 0%,#f4e4be 100%);border:1.5px solid rgba(120,82,26,.62);border-radius:5px;
+  padding:9px 22px;cursor:pointer;box-shadow:0 4px 10px rgba(110,78,26,.2),inset 0 1px 0 rgba(255,255,255,.85);
+  transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+}
+.lh-again:hover{transform:translateY(-1px);box-shadow:0 7px 14px rgba(110,78,26,.24),inset 0 1px 0 rgba(255,255,255,.9);background:linear-gradient(180deg,#fffdf6 0%,#f8ebcd 100%)}
+.lh-again:active{transform:translateY(1px)}
+.lh-again:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 已解锁的内容分析：可点的小头像清单 + 信息框解锁时的一下金光 */
+.lh-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:8px 0 2px}
+.lh-chips-t{flex:none;font-size:9.5px;line-height:1.4;letter-spacing:.08em;color:var(--muted);margin-right:1px}
+.lh-chip{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border:1px solid rgba(90,72,44,.28);border-radius:999px;
+  background:rgba(253,247,233,.9);font:inherit;font-size:10px;line-height:1.45;color:var(--ink-2);cursor:pointer;white-space:nowrap;
+  transition:border-color .18s ease,background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.lh-chip img{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(90,72,44,.26);background:#fff}
+.lh-chip:hover,.lh-chip:focus-visible{border-color:rgba(168,99,10,.72);background:#fff6e2;color:var(--accent-deep);outline:none}
+.lh-chip.is-on{border-color:rgba(168,99,10,.78);background:#fff3d8;color:var(--accent-deep);box-shadow:0 2px 6px rgba(140,90,20,.14)}
+.lh-chip.is-on span{font-weight:700}
+@keyframes qinfoGlow{
+  0%{box-shadow:0 0 0 2.5px rgba(248,196,94,.95),0 0 22px rgba(248,170,60,.45),0 6px 14px rgba(88,62,26,.06)}
+  100%{box-shadow:0 0 0 0 rgba(248,196,94,0),0 0 0 rgba(248,170,60,0),0 6px 14px rgba(88,62,26,.06)}
+}
+.qcom-info.is-unlock{animation:qinfoGlow .95s cubic-bezier(.2,.7,.3,1) both}
 
 /* --- 高发低效：两只手，十根线，十颗球 --- */
 .hands-wrap{
@@ -1402,6 +1514,11 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .qbal .bk{border-left-width:4px;border-right-width:4px;border-top-width:6px}
   .hands-wrap{top:4%;width:90%}
 }
+@media (min-width:641px) and (max-width:820px){
+  /* 平板两栏时台面很窄：省掉进度圆点，只留“已消 x / 11 对 · 试错 · 用时” */
+  .sc-lh .lh-dots{display:none}
+  .sc-lh .lh-hud{justify-content:flex-end}
+}
 @media (max-width:640px){
   .qcom-monitor{padding:8px 8px 0;border-radius:14px}
   .qcom-bezel{padding:7px;border-radius:10px}
@@ -1427,6 +1544,12 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .hands-wrap{top:4%;width:94%}
   .qcap{padding:0 9px;font-size:9.5px;height:31px;letter-spacing:.04em}
   .qscenes{top:31px}
+  .sc-lh .qbal{width:clamp(38px,11%,50px)}
+  .lh-hud{padding:2px 8px 0;font-size:9px}
+  .lh-dots{gap:3.5px}
+  .lh-dot{width:5px;height:5px}
+  .lh-stat b{font-size:10px}
+  .lh-toast{font-size:9.5px;padding:2px 9px 3px;bottom:4px}
   .ptable{left:clamp(14px,2.6vw,18px);right:clamp(14px,2.6vw,18px);top:clamp(13px,2.6vw,18px);bottom:clamp(14px,2.6vw,18px);border-radius:12px;--prail:clamp(7px,2.2vw,12px)}
   .pfelt{border-radius:5px}
   .pclear b{font-size:15px}
@@ -1797,4 +1920,8 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   .ppk.is-hint{animation:none;filter:brightness(1.35)}
   .ppotpop{animation:none;opacity:1;transform:translate(-50%,-50%)}
   .hball{opacity:1}
+  .lh-burst{display:none!important}
+  .sc-lh .qbal.is-pop .bf,.sc-lh .qbal.is-wrong .bf{animation:none!important}
+  .lh-toast,.lh-chip,.lh-dot,.lh-str,.qcom-info{transition:none!important;animation:none!important}
+  .lh-again{transition:none}
 }
