@@ -11,7 +11,7 @@
 @media (max-width:820px){#stack{width:100%;height:660px}}
 
 /* 图 4 被最多账号同时采用的标题：弹幕（字号随账号数变大，牌子上方标出现次数） */
-#dup.dm-chart{height:520px}
+#dup.dm-chart{height:380px}
 #dup .dm-stage{position:absolute;left:0;right:0;top:0;bottom:28px;z-index:1;overflow:hidden;outline:none;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%)}
@@ -59,7 +59,7 @@
 #dup.dm-reduce .dm-item{position:relative;transform:none!important;will-change:auto}
 #dup.dm-reduce .dm-foot{position:relative;height:auto;padding:16px 8px 6px;line-height:1.65;white-space:normal}
 @media (max-width:820px){
-  #dup.dm-chart{height:440px}
+  #dup.dm-chart{height:320px}
   #dup .dm-foot{font-size:10px}
 }
 </style>
@@ -160,8 +160,8 @@ const D=window.DATA, charts=[];
   function hintHTML(){
     if(el.classList.contains('dm-reduce')) return '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大，跟发的号越多<span class="dm-sep">·</span>悬停弹幕看是哪些号';
     return curW<560
-      ? '<span class="dm-k">读法</span>字号越大，跟发的号越多<span class="dm-sep">·</span>点一下暂停'
-      : '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大、数字越大，跟发的号越多<span class="dm-sep">·</span>悬停弹幕看同题账号并暂停，点一下固定';
+      ? '<span class="dm-k">读法</span>字号越大，跟发的号越多<span class="dm-sep">·</span>点一下停住这一条'
+      : '<span class="dm-k">读法</span>上方数字＝同时采用该标题的账号数；字号越大、数字越大，跟发的号越多<span class="dm-sep">·</span>悬停只停这一条并看同题账号，点一下固定';
   }
   function setDetail(i){
     const f=el.querySelector('.dm-foot'); if(!f) return;
@@ -235,32 +235,36 @@ const D=window.DATA, charts=[];
     }
     stage.tabIndex=0;
     const SH=stage.clientHeight||el.clientHeight-28;
-    const lanes=W<560?6:7, gap=Math.round(Math.max(20,Math.min(34,W*.03)));
+    const lanes=W<560?4:5;
+    const gap=W<560?Math.round(Math.max(12,Math.min(20,W*.05))):Math.round(Math.max(24,Math.min(34,W*.03)));
     const laneH=SH/lanes;
     const speed0=Math.max(44,Math.min(60,W*.062));
     const kSpd=[1,.9,.97,1.06,.94,1.02,.91], laneSpeed=[];
     for(let l=0;l<lanes;l++) laneSpeed.push(speed0*kSpd[l%kSpd.length]);
-    const eng={dead:false, raf:0, io:null, visible:true, hover:false, last:0};
+    const eng={dead:false, raf:0, io:null, visible:true, last:0, items:null};
     live=eng;
     const items=d.map(function(x,i){
       const e=makeItem(x,i,maxCh); stage.appendChild(e);
-      return {i:i, el:e, w:e.offsetWidth, h:e.offsetHeight, x:0, lane:0, speed:0, active:false, readyAt:0};
+      return {i:i, el:e, w:e.offsetWidth, h:e.offsetHeight, x:0, lane:0, speed:0, active:false, readyAt:0, hover:false};
     });
+    eng.items=items;
     function place(it){
       it.el.style.top=Math.round(it.lane*laneH+(laneH-it.h)/2)+'px';
       it.el.style.transform='translate3d('+it.x.toFixed(1)+'px,0,0)';
     }
-    /* 开局的 11 块牌子按“最少占用”分到各条弹道，再按错开的相位铺满一屏，不用空着等它们飘进来 */
+    /* 开局的 11 块牌子按“最少占用”分到各条弹道；整条弹道两端对齐到窗口内，开局就铺满不空等 */
     const groups=[]; for(let l=0;l<lanes;l++) groups.push([]);
     const gw=new Array(lanes).fill(0);
     items.forEach(function(it){
       let best=0; for(let l=1;l<lanes;l++) if(gw[l]<gw[best]) best=l;
       groups[best].push(it); gw[best]+=it.w+gap;
     });
-    const frac=[0,.4,.14,.56,.07,.28,.72];
+    const frac=[.14,.52,.28,.96,.42];
     groups.forEach(function(g,l){
       if(!g.length) return;
-      let x=W*frac[l%frac.length];
+      let T=-gap;
+      g.forEach(function(it){ T+=it.w+gap; });
+      let x=(W-T)*frac[l%frac.length];
       g.forEach(function(it){
         it.lane=l; it.x=x; it.speed=laneSpeed[l]; it.active=true; place(it);
         x+=it.w+gap;
@@ -280,22 +284,32 @@ const D=window.DATA, charts=[];
       eng.io=new IntersectionObserver(function(es){ eng.visible=es[0].isIntersecting; eng.last=performance.now(); },{threshold:.04});
       eng.io.observe(el);
     }
-    /* 只在鼠标停在某条弹幕上时暂停；放在背景空白处照常滚动 */
+    /* 悬停/固定的那一条停在原地，其余照常往前滚动；同轨后车会被它挡住排队，不重叠 */
     function kbFocus(){ try { return document.activeElement===stage&&stage.matches(':focus-visible'); } catch(_) { return document.activeElement===stage; } }
     eng.last=performance.now();
     function frame(now){
       if(eng.dead) return;
       eng.raf=requestAnimationFrame(frame);
       let dt=(now-eng.last)/1000; eng.last=now;
-      if(!eng.visible||eng.hover||pin>=0||kbFocus()) return;
+      if(!eng.visible||kbFocus()) return;
       if(dt<=0) return; if(dt>.06) dt=.06;
       for(let k=0;k<items.length;k++){
         const it=items[k];
         if(it.active){
-          it.x-=it.speed*dt;
+          if(it.hover||it.i===pin) continue;
+          let nx=it.x-it.speed*dt;
+          for(let m=0;m<items.length;m++){
+            const o=items[m];
+            if(o===it||!o.active||o.lane!==it.lane||!(o.hover||o.i===pin)) continue;
+            if(o.x<it.x){
+              const lim=o.x+o.w+gap;
+              if(nx<lim&&lim<=it.x+.5) nx=lim;
+            }
+          }
+          it.x=nx;
           if(it.x+it.w<-4){
             it.active=false;
-            it.readyAt=now+(W<560?160:220)+Math.random()*(W<560?600:1000);
+            it.readyAt=now+(W<560?45:60)+Math.random()*(W<560?110:150);
           } else it.el.style.transform='translate3d('+it.x.toFixed(1)+'px,0,0)';
         } else if(now>=it.readyAt){
           const l=pickLane();
@@ -303,7 +317,7 @@ const D=window.DATA, charts=[];
             it.lane=l; it.speed=laneSpeed[l]; it.x=W+6; it.active=true;
             it.el.style.top=Math.round(it.lane*laneH+(laneH-it.h)/2)+'px';
             it.el.style.transform='translate3d('+it.x.toFixed(1)+'px,0,0)';
-          } else it.readyAt=now+160;
+          } else it.readyAt=now+70;
         }
       }
     }
@@ -312,15 +326,17 @@ const D=window.DATA, charts=[];
   el.addEventListener('pointerover',function(e){
     if(e.pointerType==='touch') return;
     const it=e.target.closest&&e.target.closest('.dm-item'); if(!it) return;
-    if(live) live.hover=true;
+    const idx=+it.dataset.idx;
+    if(live&&live.items&&live.items[idx]) live.items[idx].hover=true;
     if(pin>=0) return;
-    setDetail(+it.dataset.idx); showTip(it);
+    setDetail(idx); showTip(it);
   });
   el.addEventListener('pointerout',function(e){
     if(e.pointerType==='touch') return;
     const it=e.target.closest&&e.target.closest('.dm-item'); if(!it) return;
     if(e.relatedTarget&&it.contains(e.relatedTarget)) return;
-    if(live) live.hover=false;
+    const idx=+it.dataset.idx;
+    if(live&&live.items&&live.items[idx]) live.items[idx].hover=false;
     if(pin>=0) return;
     hideTip(); setDetail(-1);
   });
