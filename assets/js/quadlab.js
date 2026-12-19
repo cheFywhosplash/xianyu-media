@@ -300,7 +300,7 @@
       var w = t.n / maxT * 100;
       bars += '<span class="qtype' + (i === 0 ? ' is-top' : '') + '">' +
         '<em>' + esc(t.t) + '</em>' +
-        '<i><s style="width:' + Math.max(8, w).toFixed(1) + '%"></s></i>' +
+        '<i><s style="--w:' + Math.max(8, w).toFixed(1) + '%;--i:' + i + '"></s></i>' +
         '<b><strong>' + t.n + '</strong> 篇 · ' + pct(t.n / n * 100) + '</b></span>';
     });
     var mainText = '样本 ' + n + ' 篇，排在最前的是' + top4.slice(0, 3).map(function (t) { return t.t; }).join('、') +

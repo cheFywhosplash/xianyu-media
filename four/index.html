@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=15">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=16">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -447,6 +447,7 @@
 <script src="../assets/js/badges.js?v=20261218"></script>
 <script src="../assets/js/china.js"></script>
 <script src="../assets/js/common.js?v=20261221"></script>
+<script src="../assets/js/chartfx.js?v=20261219"></script>
 <script>
 const D=window.DATA, A=D.accounts, charts=[];
 const IDX=A.slice().sort((a,b)=>b.index-a.index);
@@ -462,54 +463,61 @@ document.querySelectorAll('.flip').forEach(function(el){
   });
 });
 
-// 排名
+// 排名：指数前 12 + 后 6（横向立体条：从 0 生长 / 数值滚动 / 悬停只看这一行）
 (function(){
+  const el=document.getElementById('rank');
+  if(!el) return;
   const top=IDX.slice(0,12), bot=IDX.slice(-6);
-  const list=top.concat([{name:'…',index:null}]).concat(bot);
-  const c=echarts.init(document.getElementById('rank'));
-  c.setOption(Object.assign(baseOpt(),{
-    grid:{left:10,right:96,top:10,bottom:10,containLabel:true},
-    xAxis:{type:'value',max:80,show:false},
-    yAxis:{type:'category',inverse:true,data:list.map(a=>a.name),axisLine:{show:false},axisTick:{show:false},
-      axisLabel:{fontSize:12,color:C.ink}},
-    series:[{type:'bar',barWidth:14,
-      data:list.map(a=>({value:a.index,itemStyle:{color:a.index==null?'#fff':(a.index>55?C.deep:(a.index>35?'#d9b877':'#c9c2b3'))}})),
-      label:{show:true,position:'right',fontSize:11,color:C.muted,
-        formatter:p=>{const a=list[p.dataIndex];return a.index==null?'':'指数 '+a.index+'　阅读 '+fmt(a.mean);}}}],
-    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
-      const a=list[p.dataIndex];
-      if(a.index==null)return '';
-      return `<b>${a.name}</b><br>指数 ${a.index}<br>本地指向 ${a.localShare}% · 服务 ${a.svcShare}%<br>原创声明 ${a.orig}%<br>篇均阅读 ${fmtFull(a.mean)}`;
-    }})
-  }));
-  charts.push(c);
+  const cls=a=>a.index>55?'fx-deep':(a.index>35?'fx-gold':'fx-sand');
+  const row=a=>({
+    label:a.name, value:a.index, cls:cls(a),
+    html:'<span class="fx-rk-idx">指数 <b>'+a.index+'</b></span>　<span class="fx-rk-read">阅读 '+fmt(a.mean)+'</span>'
+  });
+  const rows=top.map(row);
+  rows.push({raw:'<div class="fx-rank-break"><i></i><span>中间 20 个账号省略</span><i></i></div>', value:0, label:'…'});
+  bot.forEach(a=>rows.push(row(a)));
+  const at=i=>i<12?top[i]:(i>12?bot[i-13]:null);
+  FX.hbars(el, {
+    cls:'fx-rank',
+    aria:'本地信息服务指数排名前 12 与后 6 的账号，横向条形图',
+    rows:rows, max:80, gap:30,
+    tip:i=>{
+      const a=at(i); if(!a) return '';
+      return '<b>'+a.name+'</b><br>指数 '+a.index+'<br>本地指向 '+a.localShare+'% · 服务 '+a.svcShare+'%<br>原创声明 '+a.orig+'%<br>篇均阅读 '+fmtFull(a.mean);
+    }
+  });
 })();
 
-// 散点
+// 散点：本地信息服务指数 × 篇均阅读（气泡逐球弹出 / 悬停只看这一球）
 (function(){
-  const c=echarts.init(document.getElementById('scatter'));
-  c.setOption(Object.assign(baseOpt(),{
-    grid:{left:66,right:40,top:30,bottom:56},
-    xAxis:{type:'value',name:'本地信息服务指数',nameLocation:'middle',nameGap:36,
-      nameTextStyle:{fontSize:12,color:C.muted},min:0,max:80,
-      axisLine:{lineStyle:{color:C.line}},axisTick:{show:false},splitLine:{show:false},
-      axisLabel:{fontSize:11,color:C.muted}},
-    yAxis:{type:'value',name:'篇均阅读',nameTextStyle:{fontSize:12,color:C.muted},
-      axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
-      axisLabel:{fontSize:11,color:C.muted,formatter:v=>v/1000+'k'}},
-    series:[{type:'scatter',data:A.map(a=>({value:[a.index,a.mean,a.name],
-      itemStyle:{color:a.index<30?'rgba(192,57,43,.7)':'rgba(248,166,2,.7)',borderColor:'#fff',borderWidth:1}})),
-      symbolSize:10,
-      label:{show:true,position:'right',fontSize:10,color:'#6f6a60',distance:6,
-        formatter:p=>['东胜发布','桐乡发布','云潮新闻','今日逊克','最红安','厚街发布','大潮网','寿光融媒'].includes(p.data.value[2])?p.data.value[2]:''},
-      labelLayout:{hideOverlap:true},
-      emphasis:{scale:1.5}}],
-    tooltip:Object.assign(baseOpt().tooltip,{formatter:p=>{
-      const v=p.data.value;
-      return `<b>${v[2]}</b><br>服务指数 ${v[0]}<br>篇均阅读 ${fmtFull(v[1])}`;
-    }})
-  }));
-  charts.push(c);
+  const host=document.getElementById('scatter');
+  if(!host) return;
+  const LABEL=['东胜发布','桐乡发布','云潮新闻','今日逊克','最红安','厚街发布','大潮网','寿光融媒'];
+  const XMAX=80, YMAX=30000;
+  const pts=A.map(a=>{
+    const hi=a.index<30;
+    return {
+      x:a.index, y:a.mean, name:a.name,
+      r:6, fill:hi?'url(#fxsRed)':'url(#fxsAmb)', stroke:'#fff', sw:1.2,
+      aria:a.name+'，服务指数 '+a.index+'，篇均阅读 '+fmtFull(a.mean),
+      html:'<b>'+a.name+'</b><br>服务指数 '+a.index+'<br>篇均阅读 '+fmtFull(a.mean)
+    };
+  });
+  FX.bubble(host, {
+    aria:'38 个账号的本地信息服务指数与篇均阅读散点图',
+    xmax:XMAX, ymax:YMAX,
+    xticks:[0,20,40,60,80], yticks:[0,10000,20000,30000],
+    xfmt:v=>v, yfmt:v=>v===0?'0':(v/1000)+'k',
+    xname:'本地信息服务指数', yname:'篇均阅读',
+    pl:64, pr:30, pt:40, pb:52, plN:44, prN:16, ptN:32, pbN:48,
+    points:pts, labels:LABEL, stagger:16,
+    layers:function(){
+      return '<defs>'+
+        '<radialGradient id="fxsAmb" cx="35%" cy="30%" r="78%"><stop offset="0%" stop-color="#ffd27a"/><stop offset="52%" stop-color="#f7a605"/><stop offset="100%" stop-color="#d68206"/></radialGradient>'+
+        '<radialGradient id="fxsRed" cx="35%" cy="30%" r="78%"><stop offset="0%" stop-color="#ef7b62"/><stop offset="52%" stop-color="#c8412f"/><stop offset="100%" stop-color="#9c2a1c"/></radialGradient>'+
+        '</defs>';
+    }
+  });
 })();
 
 // 地图：完整底图 + 点击省份推进放大 + 侧栏信息卡

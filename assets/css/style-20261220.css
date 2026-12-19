@@ -1319,8 +1319,12 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 .qtype{display:flex;flex-direction:column;gap:3px;min-width:0;padding:6px 8px 6px;border:1px solid rgba(90,72,44,.2);border-radius:4px;background:rgba(253,247,233,.74)}
 .qtype.is-top{border-color:rgba(168,99,10,.46);background:#fff6e2;box-shadow:0 2px 6px rgba(140,90,20,.08)}
 .qtype em{font-style:normal;font-size:10.5px;line-height:1.35;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qtype i{display:block;height:3px;border-radius:2px;background:rgba(90,72,44,.14);overflow:hidden}
-.qtype s{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#e9ac3a,#c47c10)}
+.qtype i{display:block;height:5px;border-radius:3px;background:rgba(90,72,44,.13);box-shadow:inset 0 1px 2px rgba(70,50,25,.16),inset 0 -1px 0 rgba(255,255,255,.5)}
+.qtype s{display:block;height:100%;width:var(--w);border-radius:3px;
+  background:linear-gradient(180deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.14) 18%,rgba(255,255,255,0) 48%,rgba(66,36,6,.16) 100%),linear-gradient(180deg,#f9c76d 0%,#dd8a0c 55%,#b26b06 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 1px 0 0 rgba(255,255,255,.2),inset -1px 0 0 rgba(72,40,8,.2),inset 0 -1.5px 0 rgba(72,40,8,.24),0 1px 3px rgba(84,54,12,.32);
+  animation:qtypeGrow .8s cubic-bezier(.22,1.05,.36,1) both;animation-delay:calc(var(--i,0) * 70ms + 90ms)}
+.qtype:not(.is-top) s{background:linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.12) 18%,rgba(255,255,255,0) 48%,rgba(66,36,6,.16) 100%),linear-gradient(180deg,#e4bf85 0%,#c9944a 55%,#a1722f 100%)}
 .qtype b{font-size:9.5px;line-height:1.45;font-weight:600;color:var(--muted);letter-spacing:.01em;font-variant-numeric:tabular-nums}
 .qtype b strong{font-weight:800;color:var(--ink)}
 .qi-cols{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
@@ -1441,7 +1445,350 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .ppotpop{padding:3px 10px 4px}
   .ppotpop b{font-size:13px}
 }
+/* ============================================================
+   图表动效（动效语言借鉴《电子榨菜》数据新闻）
+   ① 进入视口才播放；② 数值条从 0 生长，逐项错峰、带一点回弹；
+   ③ 条顶数字滚动；④ 柱身高光扫过；⑤ 悬停只看这一项，其余淡出；
+   ⑥ 数值条统一带一点立体：顶面高光 + 本色渐变 + 底部暗面 + 内沿亮边 + 落影
+   ============================================================ */
+.fx{position:relative;width:100%;height:100%;display:flex;flex-direction:column;line-height:1.4;font-variant-numeric:tabular-nums}
+div.fx-tip{
+  position:absolute;left:0;top:0;z-index:9;max-width:min(280px,90%);padding:7px 11px 8px;pointer-events:none;
+  font-size:11.5px;line-height:1.65;text-align:left;color:var(--ink-2);white-space:nowrap;
+  background:rgba(253,247,233,.98);border:1px solid rgba(120,94,52,.42);border-radius:4px;
+  box-shadow:0 8px 20px rgba(88,62,26,.2),inset 0 1px 0 rgba(255,255,255,.65);
+  opacity:0;transition:opacity .14s ease;
+}
+div.fx-tip.on{opacity:1}
+div.fx-tip b{color:var(--ink);font-weight:800}
+
+/* —— 立体数值条：颜色档 —— */
+.fx-amber{--b1:#f9c76d;--b2:#dd8a0c;--b3:#b26b06}
+.fx-deep{--b1:#e2a659;--b2:#a8630a;--b3:#7d4905}
+.fx-red{--b1:#e37d6c;--b2:#b23a2c;--b3:#85251a}
+.fx-gold{--b1:#f1d8a6;--b2:#d9b877;--b3:#b08f50}
+.fx-sand{--b1:#e9e2d6;--b2:#c9c2b3;--b3:#a09786}
+.fx-grey{--b1:#d8d0c1;--b2:#b3aa9a;--b3:#8a8171}
+.fx-bar{
+  position:relative;display:block;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.16) 16%,rgba(255,255,255,0) 46%,rgba(66,36,6,.16) 100%),
+    linear-gradient(180deg,var(--b1) 0%,var(--b2) 52%,var(--b3) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 1px 0 0 rgba(255,255,255,.22),
+    inset -1px 0 0 rgba(72,40,8,.2),
+    inset 0 -2px 0 rgba(72,40,8,.24),
+    0 3px 7px -2px rgba(84,54,12,.38);
+}
+.fx-sw{
+  display:inline-block;width:11px;height:11px;border-radius:3px;flex:none;
+  background:linear-gradient(180deg,var(--b1),var(--b2) 58%,var(--b3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(60,36,8,.24),0 1px 2px rgba(80,50,10,.25);
+}
+.fx-lg{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+.fx-lg span{display:inline-flex;align-items:center;gap:6px}
+
+/* —— 横向数值条 —— */
+.fx-h{justify-content:center;padding:8px 8px 10px;gap:var(--gap,9px)}
+.fx-hrow{display:grid;grid-template-columns:var(--lw,84px) minmax(0,1fr) var(--vw,58px);align-items:center;gap:10px;
+  padding:3px 6px;border-radius:4px;transition:background .2s ease,opacity .25s ease}
+.fx-hrow:hover,.fx-hrow.on{background:rgba(90,72,44,.06)}
+.fx-h.focusing .fx-hrow:not(.on){opacity:.42}
+.fx-clickable .fx-hrow{cursor:pointer}
+.fx-hl{font-size:12.5px;line-height:1.3;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-htrack{position:relative;display:block;height:var(--th,13px);border-radius:5px;background:rgba(90,72,44,.10);
+  box-shadow:inset 0 1px 2px rgba(70,50,25,.12),inset 0 -1px 0 rgba(255,255,255,.5)}
+.fx-hbar{height:100%;width:0;border-radius:5px;
+  transition:width var(--dur,1.05s) cubic-bezier(.22,1.02,.36,1) var(--d,0s),filter .2s ease}
+.fx.in .fx-hbar{width:var(--w)}
+.fx-hrow:hover .fx-hbar{filter:brightness(1.06) saturate(1.05)}
+.fx-hv{text-align:right;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;letter-spacing:.01em}
+.fx-hv b{font-weight:800}
+
+/* —— 竖向数值条 —— */
+.fx-vb{padding:6px 6px 0}
+.fx-vb-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;min-height:24px;padding:0 4px}
+.fx-vb-title{font-size:12px;color:var(--muted);letter-spacing:.02em;white-space:nowrap;flex:none}
+.fx-vb-body{flex:1;display:flex;min-height:0;padding-top:18px}
+.fx-vb-axis{flex:none;width:40px;font-size:10.5px;color:var(--muted);padding:0 0 var(--cb,28px);box-sizing:border-box}
+.fx-vb-ax{position:relative;height:100%}
+.fx-vb-ax span{position:absolute;right:8px;bottom:0;transform:translateY(50%);line-height:1;white-space:nowrap}
+.fx-vb-plot{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.fx-vb-grid{position:absolute;left:0;right:0;top:0;bottom:var(--cb,28px);pointer-events:none}
+.fx-vb-grid i{position:absolute;left:0;right:0;height:1px;background:rgba(90,72,44,.12)}
+.fx-vb-grid i.zero{background:rgba(90,72,44,.3)}
+.fx-vb-groups{position:relative;flex:1;min-height:0;display:flex;align-items:stretch}
+.fx-vg{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:var(--gg,12px)}
+.fx-vcol{position:relative;flex:none;width:var(--bw,24px);height:100%;display:flex;align-items:flex-end;justify-content:center;
+  transition:transform .25s cubic-bezier(.22,1.2,.32,1)}
+.fx-vcol:hover{transform:translateY(-3px)}
+.fx-vbar{width:100%;height:0;border-radius:4px 4px 1px 1px;overflow:hidden;
+  transition:height var(--vd,.95s) cubic-bezier(.22,1.18,.32,1) var(--d,0s),filter .25s ease,box-shadow .25s ease}
+.fx.in .fx-vbar{height:var(--h)}
+.fx-vbar::after{content:"";position:absolute;left:0;right:0;top:0;height:46%;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,0));opacity:0}
+.fx.in .fx-vbar::after{animation:fxGlint .9s cubic-bezier(.22,.68,.26,1) calc(var(--d,0s) + .55s) both}
+@keyframes fxGlint{0%{opacity:0;transform:translateY(-70%)}42%{opacity:1}100%{opacity:0;transform:translateY(280%)}}
+.fx-vcol:hover .fx-vbar{filter:brightness(1.07) saturate(1.06)}
+.fx-vv{position:absolute;left:50%;bottom:calc(var(--h) + 7px);transform:translateX(-50%);font-size:11.5px;font-weight:800;
+  color:var(--ink-2);white-space:nowrap;opacity:0;transition:opacity .35s ease calc(var(--d,0s) + .5s);pointer-events:none}
+.fx.in .fx-vv{opacity:1}
+.fx-vcol:hover .fx-vv{color:var(--ink)}
+.fx-vb-cats{display:flex;align-items:stretch;height:var(--cb,28px);flex:none}
+.fx-vb-cat{flex:1;min-width:0;display:flex;justify-content:center;padding-top:8px;font-size:11.5px;line-height:1.3;color:var(--muted);text-align:center;white-space:nowrap}
+.fx-vb-cat b{display:inline-block;font-weight:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fx-clickable .fx-vcol{cursor:pointer}
+.fx-c2{--bw:26px;--gg:14px;--cb:26px}
+@media (max-width:480px){.fx-c2{--bw:18px;--gg:8px}}
+
+/* —— 图 1 首页下钻柱：19 个省 → 省内账号 → 该号内容类型 —— */
+.fx-c1{--bw:clamp(10px,2.3vw,30px);padding:36px 2px 0}
+.fx-c1 .fx-vb-cat{font-size:11.5px;padding-top:8px}
+.fx-c1 .fx-vv{font-size:10.5px}
+@media (max-width:820px){
+  .fx-c1{--bw:clamp(8px,2.5vw,20px);--cb:60px;padding-top:44px}
+  .fx-c1 .fx-vb-cat{font-size:9.5px;padding-top:7px}
+  .fx-c1 .fx-vb-cat b{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.05em;line-height:1.15;overflow:visible}
+  .fx-c1 .fx-vv{font-size:8.5px}
+  .fx-c1 .fx-vb-axis{width:30px;font-size:9.5px}
+}
+
+/* —— 图 3 直方图：虚线柱 + 渐变辉光（立体虚线柱） —— */
+.fx-hist{--bw:clamp(13px,3vw,24px);--cb:30px;padding-top:2px}
+.fx-hist .fx-vb-cat{font-size:11px}
+.fx-hist .fx-vb-cat b{white-space:normal;overflow:visible;line-height:1.22}
+.fx-hist .fx-vb-groups{padding:0 2px}
+.fx-hist .fx-vbar.fx-dbar{
+  -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 7px,transparent 7px 11px);
+  mask-image:repeating-linear-gradient(180deg,#000 0 7px,transparent 7px 11px);
+  overflow:visible;border-radius:4px;
+}
+.fx-halo{position:absolute;left:50%;bottom:0;width:var(--bw);height:0;transform:translateX(-50%);border-radius:8px;pointer-events:none;
+  background:linear-gradient(180deg,var(--h1,rgba(221,138,12,.42)),rgba(221,138,12,0));
+  filter:blur(5px);opacity:0;
+  transition:height .95s cubic-bezier(.22,1.18,.32,1) var(--d,0s),opacity .55s ease var(--d,0s)}
+.fx.in .fx-halo{height:var(--h);opacity:.62}
+.fx-hist .fx-vbar{border-radius:4px 4px 1px 1px}
+@media (max-width:700px){
+  .fx-hist{--cb:52px}
+  .fx-hist .fx-vb-axis{width:28px;font-size:9.5px}
+  .fx-hist .fx-vb-cat{font-size:9.5px;white-space:normal;line-height:1.2;padding:6px 2px 0;word-break:keep-all}
+  .fx-hist .fx-vv{font-size:10px}
+}
+
+/* —— 图 7 分箱柱：头条 vs 次条 —— */
+.fx-box{--bw:20px;--gg:12px;--cb:38px}
+.fx-box .fx-vb-cat{font-size:11px;padding-top:7px}
+.fx-box .fx-vb-cat b{white-space:normal;overflow:visible;line-height:1.22}
+@media (max-width:640px){
+  .fx-box{--bw:12px;--gg:5px;--cb:46px}
+  .fx-box .fx-vb-cat{font-size:9px;padding-top:6px}
+  .fx-box .fx-vv{font-size:9px}
+  .fx-box .fx-vb-axis{width:28px;font-size:9px}
+  .fx-box .fx-lg{font-size:10.5px;gap:9px}
+}
+
+/* —— 图 10 排名：横向条 + 双列读数 —— */
+.fx-rank{--lw:74px;--vw:152px;--th:13px;--gap:0;--dur:.95s;justify-content:space-between;padding:12px 8px}
+.fx-rank .fx-hv{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.5}
+.fx-rank .fx-hv b{color:var(--ink);font-weight:800;font-size:12.5px}
+.fx-rank .fx-rk-read{color:var(--ink-2)}
+.fx-rank .fx-hl{font-size:12.5px}
+.fx-rank-break{display:flex;align-items:center;gap:8px;padding:2px 6px;font-size:10.5px;line-height:1.6;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+.fx-rank-break i{flex:1;height:0;border-top:1px dashed rgba(90,72,44,.32)}
+@media (max-width:640px){
+  .fx-rank{--lw:58px;--vw:104px;--gap:0;padding:8px 2px}
+  .fx-rank .fx-hl{font-size:11px}
+  .fx-rank .fx-hv{font-size:9.5px;line-height:1.35}
+  .fx-rank .fx-hv b{font-size:10px}
+  .fx-rank .fx-rk-idx,.fx-rank .fx-rk-read{display:inline;white-space:nowrap}
+  .fx-rank-break{font-size:9.5px;padding:1px 2px}
+}
+
+/* —— 图 3 内容类型构成：横向条 —— */
+.fx-c3{--lw:74px;--vw:50px;--th:14px;--gap:9px;justify-content:space-evenly;padding:8px 10px 10px}
+.fx-c3 .fx-hv{font-size:12.5px;color:var(--muted)}
+.fx-c3 .fx-hv b{color:var(--ink)}
+.fx-c3 .fx-hrow:first-child .fx-hl{font-weight:700}
+.fx-c3 .fx-hrow:first-child .fx-hv b{color:var(--red)}
+@media (max-width:480px){
+  .fx-c3{--lw:62px;--vw:44px;--th:12px;padding:6px 4px 8px}
+  .fx-c3 .fx-hl{font-size:11.5px}
+  .fx-c3 .fx-hv{font-size:11px}
+}
+
+/* —— 气泡散点（SVG）：四象限 / 服务指数散点 —— */
+.fx-svg{display:block;width:100%;height:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+.fx-svg text{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif}
+.fx-axis-line{stroke:rgba(90,72,44,.34);stroke-width:1}
+.fx-grid-line{stroke:rgba(90,72,44,.12);stroke-width:1}
+.fx-tick{fill:var(--muted);font-size:10.5px}
+.fx-axis-name{fill:var(--muted);font-size:11.5px}
+.fx-median{stroke:#b3a78f;stroke-width:1;stroke-dasharray:4 4}
+.fx-median-tag{fill:var(--muted);font-size:10.5px;paint-order:stroke;stroke:rgba(253,247,233,.92);stroke-width:3;stroke-linejoin:round}
+.fx-quad-tag{font-size:13px;font-weight:800;letter-spacing:.02em}
+.fx-dot{cursor:pointer;outline:none;transform-box:fill-box;transform-origin:center;transform:scale(.2);opacity:0;
+  transition:transform .62s cubic-bezier(.2,.92,.26,1.08) var(--d,0s),opacity .36s ease var(--d,0s)}
+.fx.in .fx-dot{transform:scale(1);opacity:1}
+.fx-dot .fx-core{transform-box:fill-box;transform-origin:center;
+  transition:transform .22s cubic-bezier(.22,1.3,.32,1),filter .22s ease}
+.fx-dot:hover .fx-core,.fx-dot.on .fx-core{transform:scale(1.28);filter:drop-shadow(0 0 5px rgba(221,138,12,.66)) drop-shadow(0 2px 4px rgba(70,45,10,.36))}
+.fx-dot:focus-visible .fx-core{stroke:#241e16;stroke-width:2}
+.fx.focusing .fx-dot:not(.on){opacity:.18}
+.fx-ptlabel{fill:#5f5a51;font-size:10.5px;font-weight:600;paint-order:stroke;stroke:rgba(253,247,233,.9);stroke-width:3.2;stroke-linejoin:round;
+  opacity:0;transition:opacity .45s ease .55s;pointer-events:none}
+.fx.in .fx-ptlabel{opacity:1}
+
+/* —— 图 5 内容结构：100% 堆叠横条（整条从左生长 / 悬停看行 / 悬停看类型） —— */
+.fx-stack{--lw:66px;--rh:22px;padding:4px 2px 0}
+.fx-st-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 13px;padding:2px 4px 10px;font-size:10.5px;line-height:1.5;color:var(--muted)}
+.fx-st-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:color .18s ease,opacity .18s ease}
+.fx-st-legend i{width:9px;height:9px;border-radius:2px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(60,36,8,.22),0 1px 2px rgba(80,50,10,.22)}
+.fx-st-legend span.on{color:var(--ink);font-weight:700}
+.fx-stack.hot .fx-st-legend span:not(.on){opacity:.42}
+.fx-st-rows{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
+.fx-st-row{display:grid;grid-template-columns:var(--lw) minmax(0,1fr);align-items:center;gap:10px;height:var(--rh);padding:0 4px;border-radius:3px;
+  transition:background .2s ease,opacity .2s ease}
+.fx-st-row:hover,.fx-st-row.on{background:rgba(90,72,44,.06)}
+.fx-stack.focusing .fx-st-row:not(.on){opacity:.48}
+.fx-st-lab{font-size:11px;line-height:1.3;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-st-track{display:block;height:13px;border-radius:3px;overflow:hidden;position:relative;background:rgba(90,72,44,.07)}
+.fx-st-bar{display:flex;width:100%;height:100%;transform:scaleX(0);transform-origin:left center;
+  transition:transform .9s cubic-bezier(.22,1.02,.36,1) var(--d,0s);
+  box-shadow:0 2px 5px -1px rgba(84,54,12,.28);border-radius:3px}
+.fx.in .fx-st-bar{transform:scaleX(1)}
+.fx-st-seg{display:block;height:100%;position:relative;flex:none;transition:opacity .2s ease,filter .2s ease}
+.fx-st-seg:last-child{border-radius:0 3px 3px 0;overflow:hidden}
+.fx-st-seg::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.44) 0%,rgba(255,255,255,.1) 30%,rgba(255,255,255,0) 52%,rgba(50,28,6,.2) 100%)}
+.fx-st-seg::after{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:rgba(253,247,233,.55);pointer-events:none}
+.fx-st-seg:first-child::after{display:none}
+.fx-stack.hot .fx-st-seg:not(.hot){opacity:.18}
+.fx-st-seg.hot{filter:brightness(1.1) saturate(1.08)}
+.fx-st-row.on .fx-st-bar{filter:brightness(1.04)}
+@media (max-width:820px){
+  .fx-stack{--lw:54px;--rh:20px}
+  .fx-st-legend{font-size:9.5px;gap:2px 9px;padding-bottom:8px}
+  .fx-st-lab{font-size:10px}
+  .fx-st-track{height:11px}
+  .fx-stack.focusing .fx-st-row:not(.on){opacity:.7}
+  .fx-stack.hot .fx-st-seg:not(.hot){opacity:.3}
+}
+
+/* —— 图 6 玫瑰图（图 6）：一片花瓣一种类型，逐片绽放 —— */
+.fx-rose{padding:4px 2px}
+.fx-rose-wrap{flex:1;min-height:0;display:flex;align-items:center;gap:clamp(10px,2.4vw,34px)}
+.fx-rose-viz{position:relative;flex:1 1 52%;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
+.fx-rose-svg{display:block;height:100%;width:auto;max-width:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+.fx-rose-svg text{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif}
+.fx-rose-deco{fill:none;stroke:rgba(90,72,44,.24);stroke-width:1;stroke-dasharray:2 7;
+  transform-box:fill-box;transform-origin:center;animation:fxSpin 40s linear infinite}
+.fx-rose-guide{fill:none;stroke:rgba(90,72,44,.10);stroke-width:1;stroke-dasharray:2 6}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+.fx-petal{cursor:pointer;outline:none;transform-box:view-box;transform-origin:210px 210px;transform:scale(0);opacity:0;
+  transition:transform .95s cubic-bezier(.2,.9,.25,1.08) var(--d,0s),opacity .35s ease var(--d,0s),filter .25s ease}
+.fx-petal path{fill:var(--c);stroke:rgba(253,247,233,.88);stroke-width:1.4;stroke-linejoin:round}
+.fx.in .fx-petal{transform:scale(1);opacity:.95}
+.fx-rose.hovering .fx-petal:not(.on){opacity:.22}
+.fx.in .fx-petal.on{transform:scale(1.04);opacity:1;filter:drop-shadow(0 5px 9px rgba(40,28,14,.28))}
+.fx-petal:focus-visible path{stroke:#241e16;stroke-width:2}
+.fx-rose-center{transform-box:view-box;transform-origin:210px 210px}
+.fx-rose-hub{fill:#fdf8ec;stroke:rgba(120,94,52,.3);stroke-width:1;filter:drop-shadow(0 3px 6px rgba(88,62,26,.18))}
+.fx-rose-center.bump{animation:fxPop .36s cubic-bezier(.2,.8,.3,1.1)}
+@keyframes fxPop{0%{transform:scale(.86);opacity:.55}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+.fx-rose-num{font-size:21px;font-weight:900;fill:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.fx-rose-lab{font-size:11.5px;font-weight:700;fill:var(--accent-deep)}
+.fx-rose-sub{font-size:8.8px;fill:var(--muted)}
+.fx-rose-legend{flex:0 0 clamp(190px,25%,252px);display:flex;flex-direction:column;gap:1px;max-height:100%;padding-right:2px;transition:opacity .2s ease}
+.fx-rose-leg{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:5px;
+  background:none;font:inherit;font-size:12.5px;line-height:1.4;color:var(--muted);text-align:left;cursor:pointer;
+  transition:background .2s ease,color .2s ease,transform .2s cubic-bezier(.22,1,.3,1),opacity .2s ease}
+.fx-rose-leg i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(70,45,10,.28)}
+.fx-rose-leg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-rose-leg b{font-weight:700;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx-rose-leg:hover,.fx-rose-leg:focus-visible,.fx-rose-leg.on{background:rgba(90,72,44,.07);color:var(--ink);transform:translateX(2px);outline:none}
+.fx-rose-leg.on b{color:var(--red);font-weight:800}
+.fx-rose.hovering .fx-rose-leg:not(.on){opacity:.5}
+@media (max-width:820px){
+  .fx-rose-wrap{flex-direction:column;align-items:stretch;gap:4px}
+  .fx-rose-viz{flex:1 1 auto;min-height:0}
+  .fx-rose-legend{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:0 8px;padding:0 4px 2px;max-height:none}
+  .fx-rose-leg{padding:4px 6px;font-size:11.5px;gap:6px}
+  .fx-rose-leg b{font-size:11px}
+  .fx-rose-leg:hover,.fx-rose-leg.on{transform:none}
+}
+
+/* —— 图 9 集中度曲线：描线 + 图例聚焦 —— */
+.fx-lz{display:flex;flex-direction:column}
+.fx-lz-plot{position:relative;flex:1;min-height:0}
+.fx-lz-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fx-lz-line{fill:none;stroke:var(--c);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset 1.35s cubic-bezier(.3,.08,.24,1) var(--d,0s),opacity .25s ease,stroke-width .25s ease}
+.fx.in .fx-lz-line{stroke-dashoffset:0}
+.fx-lz-line.dash{stroke-dasharray:.005 .013;stroke-dashoffset:0;opacity:0;transition:opacity .5s ease var(--d,0s),stroke-width .25s ease}
+.fx.in .fx-lz-line.dash{opacity:.92}
+.fx-lz-mask{fill:none;stroke:#fff;stroke-width:12;stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset 1.35s cubic-bezier(.3,.08,.24,1) var(--d,0s)}
+.fx.in .fx-lz-mask{stroke-dashoffset:0}
+.fx-lz.focusing .fx-lz-line:not(.on){opacity:.14}
+.fx-lz-line.on{stroke-width:3.8}
+.fx-lz-legend{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;z-index:2}
+.fx-lz-leg{display:flex;align-items:center;gap:8px;padding:5px 8px;border:0;border-radius:5px;background:none;font:inherit;font-size:12.5px;line-height:1.4;
+  color:var(--muted);text-align:left;cursor:pointer;white-space:nowrap;transition:background .2s ease,color .2s ease,opacity .2s ease}
+.fx-lz-leg i{flex:none;display:block;width:18px;height:0;border-top:3px solid var(--c);border-radius:2px}
+.fx-lz-leg i.dash{border-top-style:dotted;border-top-width:2.6px}
+.fx-lz-leg:hover,.fx-lz-leg:focus-visible,.fx-lz-leg.on{background:rgba(90,72,44,.07);color:var(--ink);outline:none}
+.fx-lz-leg.on span{font-weight:700}
+.fx-lz.focusing .fx-lz-leg:not(.on){opacity:.5}
+@media (max-width:640px){
+  .fx-lz-legend{position:static;transform:none;flex-direction:row;flex-wrap:wrap;gap:2px 4px;padding:0 2px 4px}
+  .fx-lz-leg{padding:3px 6px;font-size:11.5px;gap:6px}
+}
+
+/* —— 图 8 三段分流：自绘桑基（带状连线渐显 / 节点自上长出 / 悬停只看相连流向） —— */
+.fx-sk-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+.fx-sk text{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif}
+.fx-sk-link{opacity:0;transition:opacity .8s cubic-bezier(.22,1,.36,1) var(--d,0ms),filter .22s ease}
+.fx.in .fx-sk-link{opacity:.3}
+.fx.in .fx-sk-link.on{opacity:.62;filter:saturate(1.08) brightness(1.05)}
+.fx-sk.focusing .fx-sk-link:not(.on){opacity:.055}
+.fx-sk-node{transform-box:fill-box;transform-origin:center top;transform:scaleY(0);opacity:0;
+  transition:transform .82s cubic-bezier(.22,1.06,.32,1) var(--d,0ms),opacity .4s ease var(--d,0ms),filter .22s ease}
+.fx.in .fx-sk-node{transform:scaleY(1);opacity:1}
+.fx-sk.focusing .fx-sk-node:not(.on){opacity:.3}
+.fx.in .fx-sk-node.on{filter:brightness(1.1) drop-shadow(0 2px 4px rgba(70,45,10,.32))}
+.fx-sk-lab{opacity:0;transition:opacity .5s ease calc(var(--d,0ms) + .1s);pointer-events:none}
+.fx.in .fx-sk-lab{opacity:1}
+.fx-sk-nm{font-size:12.5px;font-weight:700;fill:#3d3a34}
+.fx-sk-v{font-size:11px;fill:#8d867a}
+.fx-sk.narrow .fx-sk-nm{font-size:10.5px}
+.fx-sk.narrow .fx-sk-v{font-size:9.5px}
+
+/* —— 图 9 集中度曲线补充：坐标刻度 / 命中区 —— */
+.fx-lz-tick{fill:var(--muted);font-size:11px}
+.fx-lz-axis{stroke:rgba(90,72,44,.3);stroke-width:1}
+.fx-lz-grid{stroke:rgba(90,72,44,.11);stroke-width:1}
+.fx-lz-name{fill:var(--muted);font-size:11px}
+.fx-lz-mark{stroke:#c0392b;stroke-width:1;stroke-dasharray:1.5 4;fill:none}
+.fx-lz-marklab{fill:var(--red);font-size:11px}
+.fx-lz-hit{cursor:pointer;outline:none}
+
+/* —— 图 2 终端画像里的“主要内容”占比条：立体 + 生长 —— */
+@keyframes qtypeGrow{from{width:0}to{width:var(--w)}}
+
 @media (prefers-reduced-motion:reduce){
+  .fx-hbar,.fx-vbar,.fx-vbar::after,.fx-vv,.fx-halo,.fx-dot,.fx-petal,.fx-lz-line,.fx-lz-mask,.fx-ptlabel,div.fx-tip,.fx-rose-leg,.fx-vcol,.fx-dot .fx-core,.fx-rose-deco,.fx-rose-center.bump,.fx-hrow,.fx-st-row,.fx-st-bar,.fx-st-seg,.fx-sk-link,.fx-sk-node,.fx-sk-lab,.fx-sk-nm,.fx-sk-v{transition:none!important;animation:none!important}
+  .fx-st-bar{transform:none}
+  .fx-sk-link{opacity:.3}
+  .fx-sk-node{transform:none;opacity:1}
+  .fx-sk-lab{opacity:1}
+  .fx-dot{transform:none;opacity:1}
+  .fx-petal{transform:none;opacity:.95}
+  .fx.in .fx-petal.on{transform:none}
+  .fx-lz-line,.fx-lz-line.dash{stroke-dashoffset:0;opacity:.92}
+  .fx-lz-mask{stroke-dashoffset:0}
+  .qtype s{animation:none}
   .qscene,.qi-body,.qbal .bf,.hball,.qidle-ico::after{animation:none}
   .threads line,.threads circle{animation:none;stroke-dashoffset:0;opacity:1}
   .hh-cam,.hh-avs .sk-nm,.qi-body{transition:none}

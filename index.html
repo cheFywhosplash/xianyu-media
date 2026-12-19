@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>活跃的假象｜38 个县级融媒体公众号的 4,668 篇推文</title>
-<link rel="stylesheet" href="assets/css/style-20261220.css?v=15">
+<link rel="stylesheet" href="assets/css/style-20261220.css?v=16">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -98,19 +98,37 @@
   </div>
 </footer>
 
-<script src="assets/js/echarts.min.js"></script>
 <script src="assets/js/data.js?v=20261215"></script>
 <script src="assets/js/common.js?v=20261221"></script>
+<script src="assets/js/chartfx.js?v=20261219"></script>
 <script>
 const D = window.DATA, A = D.accounts;
-const charts = [];
+const rgb = c => 'rgb(' + c.map(v => Math.round(v)).join(',') + ')';
+// 立体数值条：由主色推出亮面 / 主面 / 暗面三档
+const fxTone = (main) => {
+  const sh = (c, t) => c.map(v => Math.round(t > 0 ? v + (255 - v) * t : v * (1 + t)));
+  return '--b1:' + rgb(sh(main, .34)) + ';--b2:' + rgb(main) + ';--b3:' + rgb(sh(main, -.3));
+};
+const niceStep = x => {
+  const mag = Math.pow(10, Math.floor(Math.log10(x) || 0)), n = x / mag;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+};
+const axisOf = (maxV) => {
+  const raw = maxV * 1.06;
+  const step = niceStep(raw / 4.5);
+  const top = Math.ceil(raw / step) * step;
+  const ticks = [];
+  for (let v = 0; v <= top + step * 1e-6; v += step) ticks.push(v);
+  return { ymax: top, ticks: ticks };
+};
 
-// 1. 篇均阅读两端 → 多层下钻柱状：省份 → 公众号 → 内容类型
+// 1. 篇均阅读两端 → 多层下钻柱状：省份 → 公众号 → 内容类型（入屏生长 / 柱顶数值滚动 / 悬停抬起）
 (function(){
   const el = document.getElementById('c1');
-  const narrow = innerWidth < 820;
-  const hi = [221,138,12], lo = [203,191,168];
-  const mix = (a,b,t) => 'rgb(' + a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',') + ')';
+  const crumb = document.getElementById('c1crumb');
+  const back = document.getElementById('c1back');
+  if (!el) return;
+  const HI = [221,138,12], LO = [203,191,168];
   const axisFmt = v => v === 0 ? '0' : (v >= 10000
     ? (v/10000).toFixed(1).replace(/\.0$/,'') + '万'
     : (v/1000).toFixed(v % 1000 ? 1 : 0) + 'k');
@@ -118,96 +136,75 @@ const charts = [];
   const byProv = {};
   A.forEach(a => { (byProv[a.prov] = byProv[a.prov] || []).push(a); });
   const provs = PROV.slice().sort((x,y) => y.mean - x.mean);
-  const allOptions = {};
+  const acctRows = {};
+  provs.forEach(pr => {
+    acctRows['p:' + pr.name] = (byProv[pr.name] || []).slice().sort((a,b) => b.mean - a.mean)
+      .map(a => [a.name, a.mean, 'p:' + pr.name, 'a:' + a.name]);
+  });
+  const typeRows = {};
+  A.forEach(a => {
+    typeRows['a:' + a.name] = Object.keys(a.types || {}).map(k => [k, a.types[k], 'a:' + a.name])
+      .filter(t => t[1] > 0).sort((x,y) => y[1] - x[1]);
+  });
+  const rowsOf = id => id === 'root' ? provs.map(p => [p.name, p.mean, 'root', 'p:' + p.name])
+    : id.indexOf('p:') === 0 ? (acctRows[id] || []) : (typeRows[id] || []);
+  const nameOf = id => id === 'root' ? '全部省份' : id.slice(2);
+  let trail = ['root'], lastW = 0;
 
-  const makeOpt = (id, rows, cfg) => {
-    const o = baseOpt();
-    o.id = id;
-    o.animationDurationUpdate = 500;
-    o.grid = { left: narrow ? 40 : 58, right: narrow ? 10 : 26, top: narrow ? 74 : 68, bottom: narrow ? 88 : 42 };
-    o.tooltip.formatter = cfg.tip;
-    o.xAxis = {
-      type: 'category', data: rows.map(r => r[0]),
-      axisLine: { lineStyle: { color: C.line } }, axisTick: { show: false },
-      axisLabel: { interval: (narrow && rows.length > 10) ? 1 : 0, fontSize: narrow ? 9 : 12, color: C.muted, margin: narrow ? 9 : 12,
-        rotate: narrow ? 52 : 0, hideOverlap: false }
-    };
-    o.yAxis = {
-      type: 'value', axisLine: { show: false }, axisTick: { show: false },
-      splitLine: { lineStyle: { color: C.grid } },
-      name: cfg.unit || '', nameTextStyle: { fontSize: 11, color: C.muted, padding: [0, 0, 0, -22] },
-      axisLabel: { fontSize: 11, color: C.muted, formatter: cfg.yFmt }
-    };
-    o.series = [{
-      type: 'bar', cursor: cfg.leaf ? 'default' : 'pointer',
-      dimensions: ['x', 'y', 'groupId', 'childGroupId'],
-      encode: { x: 'x', y: 'y', itemGroupId: 'groupId', itemChildGroupId: 'childGroupId' },
-      data: rows,
-      barMaxWidth: narrow ? 26 : 34, barCategoryGap: '44%',
-      itemStyle: {
-        borderRadius: [2, 2, 0, 0],
-        color: p => mix(hi, lo, Math.pow(rows.length > 1 ? p.dataIndex / (rows.length - 1) : 0, 0.55))
-      },
-      label: {
-        show: true, position: 'top', distance: 6, fontSize: narrow ? 9.5 : 11.5,
-        fontWeight: 700, color: C.deep,
-        formatter: p => (narrow && rows.length > 8 && p.dataIndex > 2) ? '' : cfg.lab(p.dataIndex)
-      },
-      emphasis: { itemStyle: { color: C.accent } },
-      universalTransition: { enabled: true, divideShape: 'clone' }
-    }];
-    allOptions[id] = o;
-  };
-
-  // 一级：19 个省份（篇均阅读按省加权）
-  makeOpt('root', provs.map(p => [p.name, p.mean, 'root', 'p:' + p.name]), {
-    yFmt: axisFmt,
-    tip: p => {
-      const v = p.value, pr = PROV.find(x => x.name === v[0]) || {};
+  function tipOf(id, rows, i) {
+    const v = rows[i];
+    if (id === 'root') {
+      const pr = PROV.find(x => x.name === v[0]) || {};
       return '<b>' + v[0] + '</b><br>' + pr.accounts + ' 个公众号 · ' + fmtFull(pr.n) + ' 篇推文<br>加权篇均阅读 ' + fmtFull(pr.mean) +
         '<br><span style="color:#6f6757;font-size:12px">点击下钻到该省公众号</span>';
-    },
-    lab: i => fmt(provs[i].mean)
-  });
-
-  // 二级：省内各公众号（篇均阅读）
-  provs.forEach(pr => {
-    const list = (byProv[pr.name] || []).slice().sort((a,b) => b.mean - a.mean);
-    makeOpt('p:' + pr.name, list.map(a => [a.name, a.mean, 'p:' + pr.name, 'a:' + a.name]), {
-      yFmt: axisFmt,
-      tip: p => {
-        const v = p.value, a = A.find(x => x.name === v[0]) || {};
-        return '<b>' + a.name + '</b><br>' + a.prov + ' · 样本 ' + a.n + ' 篇 · 篇均阅读 ' + fmtFull(a.mean) +
-          '<br><span style="color:#6f6757;font-size:12px">点击查看该号的内容类型构成</span>';
-      },
-      lab: i => fmt(list[i].mean)
-    });
-  });
-
-  // 三级：该号的 14 类内容各有多少篇
-  A.forEach(a => {
-    const list = Object.keys(a.types || {}).map(k => [k, a.types[k]])
-      .filter(t => t[1] > 0).sort((x,y) => y[1] - x[1]);
-    makeOpt('a:' + a.name, list.map(t => [t[0], t[1], 'a:' + a.name]), {
-      yFmt: v => v, unit: '篇', leaf: true,
-      tip: p => {
-        const v = p.value, c = v[1];
-        return '<b>' + v[0] + '</b><br>' + a.name + ' · ' + c + ' 篇（占该号样本 ' + (c / a.n * 100).toFixed(1) + '%）' +
-          '<br><span style="color:#6f6757;font-size:12px">该号样本共 ' + a.n + ' 篇</span>';
-      },
-      lab: i => narrow ? list[i][1] : list[i][1] + ' 篇'
-    });
-  });
-
-  const c = echarts.init(el);
-  const crumb = document.getElementById('c1crumb');
-  const back = document.getElementById('c1back');
-  let trail = ['root'];
-
-  const nameOf = id => id === 'root' ? '全部省份' : id.slice(2);
+    }
+    if (id.indexOf('p:') === 0) {
+      const a = A.find(x => x.name === v[0]) || {};
+      return '<b>' + a.name + '</b><br>' + a.prov + ' · 样本 ' + a.n + ' 篇 · 篇均阅读 ' + fmtFull(a.mean) +
+        '<br><span style="color:#6f6757;font-size:12px">点击查看该号的内容类型构成</span>';
+    }
+    const a = A.find(x => x.name === id.slice(2)) || {};
+    const c = v[1];
+    return '<b>' + v[0] + '</b><br>' + a.name + ' · ' + c + ' 篇（占该号样本 ' + (c / a.n * 100).toFixed(1) + '%）' +
+      '<br><span style="color:#6f6757;font-size:12px">该号样本共 ' + a.n + ' 篇</span>';
+  }
 
   function paint(id) {
-    c.setOption(allOptions[id]);
+    const rows = rowsOf(id);
+    if (!rows.length) return;
+    const n = rows.length, leaf = id.indexOf('a:') === 0;
+    const narrow = el.clientWidth < 680;
+    lastW = el.clientWidth;
+    const vals = rows.map(r => r[1]);
+    const ax = axisOf(Math.max.apply(null, vals));
+    const colorAt = i => {
+      const t = n > 1 ? Math.pow(i / (n - 1), .55) : 0;
+      return fxTone(HI.map((v, k) => Math.round(v + (LO[k] - v) * t)));
+    };
+    FX.vbars(el, {
+      cls: 'fx-c1',
+      aria: (id === 'root' ? '全部省份' : nameOf(id)) + ' 的柱状图，共 ' + n + ' 项',
+      cats: rows.map(r => r[0]),
+      ymax: ax.ymax, yticks: ax.ticks, yfmt: leaf ? (v => FX.fmt(v, 0)) : axisFmt,
+      series: [{
+        cls: 'fx-amber',
+        values: vals,
+        css: i => colorAt(i),
+        num: true,
+        cuf: leaf ? 'int' : 'wan',
+        suf: leaf && !narrow ? ' 篇' : '',
+        label: i => !(narrow && n > 8 && i > 2)
+      }],
+      gap: n > 12 ? 26 : (n > 6 ? 46 : 64),
+      tip: i => tipOf(id, rows, i),
+      click: (i) => {
+        const r = rows[i];
+        if (!r || !r[3]) return;
+        const nxt = r[3];
+        const ok = nxt.indexOf('p:') === 0 ? acctRows[nxt] : typeRows[nxt];
+        if (ok && ok.length) { trail.push(nxt); paint(nxt); }
+      }
+    });
     let html = '';
     trail.forEach((tid, i) => {
       const last = i === trail.length - 1;
@@ -232,55 +229,66 @@ const charts = [];
   back.addEventListener('click', () => {
     if (trail.length > 1) { trail.pop(); paint(trail[trail.length - 1]); }
   });
-  c.on('click', 'series', p => {
-    const row = p.data;
-    if (row && row[3] && allOptions[row[3]]) {
-      trail.push(row[3]);
-      paint(row[3]);
-    }
+  let rz = 0;
+  window.addEventListener('resize', function(){
+    clearTimeout(rz);
+    rz = setTimeout(function(){
+      const w = el.clientWidth;
+      if (!w || Math.abs(w - lastW) < 24) return;
+      paint(trail[trail.length - 1]);
+    }, 200);
   });
 
   paint('root');
-  charts.push(c);
 })();
 
-// 2. 头条 vs 次条
+// 2. 头条 vs 次条：均值 / 中位数（入屏生长 / 柱顶数值滚动 / 悬停抬起）
 (function(){
-  const c = echarts.init(document.getElementById('c2'));
-  c.setOption(Object.assign(baseOpt(), {
-    grid:{left:52,right:24,top:54,bottom:34},
-    legend:{show:true,top:0,right:0,itemWidth:10,itemHeight:10,textStyle:{fontSize:12,color:C.muted}},
-    xAxis:{type:'category',data:['均值','中位数'],axisLine:{lineStyle:{color:C.line}},axisTick:{show:false},
-      axisLabel:{fontSize:12,color:C.muted}},
-    yAxis:{type:'value',axisLine:{show:false},axisTick:{show:false},splitLine:{lineStyle:{color:C.grid}},
-      axisLabel:{fontSize:11,color:C.muted,formatter:v=>v/1000+'k'},max:7600},
-    series:[
-      {name:'头条',type:'bar',data:[D.meta.headMean,D.meta.headMedian],barWidth:26,
-        itemStyle:{color:C.accent},label:{show:true,position:'top',distance:7,formatter:p=>fmt(p.value),fontSize:12,color:C.deep,fontWeight:700}},
-      {name:'次条',type:'bar',data:[D.meta.subMean,D.meta.subMedian],barWidth:26,
-        itemStyle:{color:'#b0a795'},label:{show:true,position:'top',distance:7,formatter:p=>fmt(p.value),fontSize:12,color:C.ink}}
-    ]
-  }));
-  charts.push(c);
+  const el = document.getElementById('c2');
+  if (!el) return;
+  const M = D.meta;
+  const vals = [[M.headMean, M.headMedian], [M.subMean, M.subMedian]];
+  FX.vbars(el, {
+    cls: 'fx-c2',
+    title: '阅读量（次）',
+    aria: '头条与次条的篇均阅读、中位阅读对比柱状图',
+    legend: [{name: '头条', cls: 'fx-amber'}, {name: '次条', cls: 'fx-grey'}],
+    cats: ['均值', '中位数'],
+    ymax: 7600, yticks: [0, 2000, 4000, 6000], yfmt: v => v ? (v / 1000) + 'k' : '0',
+    series: [
+      {cls: 'fx-amber', values: vals[0], cuf: 'int'},
+      {cls: 'fx-grey', values: vals[1], cuf: 'int'}
+    ],
+    gap: 96, sgap: 110,
+    tip: (i, j) => '<b>' + (j ? '次条' : '头条') + ' · ' + ['均值', '中位数'][i] + '</b><br>' + fmtFull(vals[j][i]) + ' 阅读'
+  });
 })();
 
-// 3. 内容类型
+// 3. 内容类型构成：横向立体条（从 0 生长 / 数值滚动 / 悬停只看这一行）
 (function(){
-  const t = D.types.filter(d=>d.name!=='其他'&&d.name!=='商业推广').slice(0,7);
-  const c = echarts.init(document.getElementById('c3'));
-  c.setOption(Object.assign(baseOpt(), {
-    grid:{left:96,right:60,top:8,bottom:8},
-    xAxis:{type:'value',show:false},
-    yAxis:{type:'category',data:t.map(d=>d.name).reverse(),axisLine:{show:false},axisTick:{show:false},
-      axisLabel:{fontSize:12,color:C.muted}},
-    series:[{type:'bar',data:t.map(d=>d.share).reverse(),barWidth:12,
-      itemStyle:{color:(p)=>p.dataIndex===6?C.red:'#b9b0a0'},
-      label:{show:true,position:'right',formatter:p=>p.value+'%',fontSize:11,color:C.muted}}]
-  }));
-  charts.push(c);
+  const el = document.getElementById('c3');
+  if (!el) return;
+  const t = D.types.filter(d => d.name !== '其他' && d.name !== '商业推广').slice(0, 7);
+  if (!t.length) return;
+  const max = Math.max.apply(null, t.map(d => d.share));
+  FX.hbars(el, {
+    cls: 'fx-c3',
+    aria: '内容类型占比横向条形图',
+    rows: t.map((d, i) => ({
+      label: d.name,
+      value: d.share,
+      num: d.share, cuf: 'pct', init: '0%',
+      cls: i === 0 ? 'fx-red' : 'fx-sand'
+    })),
+    max: max,
+    gap: 92,
+    tip: i => {
+      const d = t[i];
+      return '<b>' + d.name + '</b><br>占全部推文 ' + d.share + '% · ' + d.n + ' 篇<br>篇均阅读 ' + fmtFull(d.mean) +
+        (d.median != null ? ' · 中位 ' + fmtFull(d.median) : '');
+    }
+  });
 })();
-
-onResize(charts);
 </script>
 <script src="assets/js/badges.js?v=20261204e"></script>
 <script src="assets/js/cover-badges.js?v=20261217"></script>
