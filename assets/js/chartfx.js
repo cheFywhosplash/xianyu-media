@@ -840,7 +840,7 @@
     host.innerHTML = '';
     host.appendChild(root);
     var tip = FX.tip(host);
-    var state = { k: '', id: '' }, rz = 0, bound = false;
+    var state = { k: '', id: '' }, rz = 0, bound = false, revOn = false, revRaf = 0;
 
     function clearState() {
       root.classList.remove('focusing');
@@ -876,8 +876,10 @@
     }
 
     function draw() {
+      if (revRaf) { cancelAnimationFrame(revRaf); revRaf = 0; }
       var W = host.clientWidth, H = host.clientHeight;
       if (W < 40 || H < 40) return;
+      var revFull = revOn || reduce;
       var narrow = W < (opt.narrow || 560);
       root.classList.toggle('narrow', narrow);
       var padT = narrow ? 6 : 10, padB = narrow ? 6 : 10;
@@ -915,7 +917,7 @@
         l._yt = tN._y + inc[l.target]; inc[l.target] += l._ht;
       });
       var dx = xR - (xL + nw), k = dx * (opt.curveness || 0.46);
-      var s = '';
+      var cid = 'fxskc' + (FX._skc = (FX._skc || 0) + 1), defs = '', s = '';
       links.forEach(function (l, i) {
         if (l._hs == null) return;
         var x0 = xL + nw, x1 = xR;
@@ -925,7 +927,9 @@
           'L' + x1.toFixed(1) + ' ' + yt1.toFixed(2) +
           'C' + (x1 - k).toFixed(1) + ' ' + yt1.toFixed(2) + ',' + (x0 + k).toFixed(1) + ' ' + ys1.toFixed(2) + ',' + x0.toFixed(1) + ' ' + ys1.toFixed(2) + 'Z';
         var col = (byId[l.source] || {}).color || '#c9c2b3';
-        s += '<path class="fx-sk-link" data-li="' + i + '" data-s="' + FX.esc(l.source) + '" data-t="' + FX.esc(l.target) + '" d="' + d + '" fill="' + col + '" style="--d:' + Math.round(i * 20 + 90) + 'ms"/>';
+        var dl = Math.round(i * 20 + 90), fw = Math.max(0, dx);
+        defs += '<clipPath id="' + cid + i + '" clipPathUnits="userSpaceOnUse"><rect class="fx-sk-rev" x="' + x0.toFixed(1) + '" y="0" width="' + (revFull ? fw : 0).toFixed(1) + '" height="' + H + '" data-w="' + fw.toFixed(1) + '" data-d="' + dl + '"/></clipPath>';
+        s += '<path class="fx-sk-link" clip-path="url(#' + cid + i + ')" data-li="' + i + '" data-s="' + FX.esc(l.source) + '" data-t="' + FX.esc(l.target) + '" d="' + d + '" fill="' + col + '" style="--d:' + dl + 'ms"/>';
       });
       nl.concat(nr).forEach(function (n) {
         var isL = n.side !== 'r';
@@ -939,7 +943,33 @@
         s += '<rect class="fx-sk-node" data-id="' + FX.esc(n.id) + '" data-side="' + (isL ? 'l' : 'r') + '" x="' + (isL ? xL : xR) + '" y="' + n._y.toFixed(1) + '" width="' + nw + '" height="' + Math.max(1, n._h).toFixed(1) + '" fill="' + (n.color || '#8d8577') + '" style="--d:' + n._d + 'ms"/>';
       });
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      svg.innerHTML = s;
+      svg.innerHTML = '<defs>' + defs + '</defs>' + s;
+    }
+
+    /* 流带自左向右延伸：逐帧放宽每条流带的裁剪矩形（clipPath 里的 rect 不参与 CSS 过渡，只能用 rAF 驱动） */
+    function runReveal() {
+      revOn = true;
+      if (revRaf) { cancelAnimationFrame(revRaf); revRaf = 0; }
+      var rects = [].slice.call(svg.querySelectorAll('.fx-sk-rev'));
+      if (!rects.length) return;
+      if (reduce) {
+        rects.forEach(function (r) { r.setAttribute('width', r.getAttribute('data-w')); });
+        return;
+      }
+      var t0 = 0, dur = 980;
+      function step(now) {
+        if (!t0) t0 = now;
+        var done = true;
+        for (var i = 0; i < rects.length; i++) {
+          var r = rects[i], d = +r.getAttribute('data-d') || 0, w = +r.getAttribute('data-w') || 0;
+          var p = Math.max(0, Math.min(1, (now - t0 - d) / dur));
+          if (p < 1) done = false;
+          var e = 1 - Math.pow(1 - p, 4);
+          r.setAttribute('width', (w * e).toFixed(2));
+        }
+        revRaf = done ? 0 : requestAnimationFrame(step);
+      }
+      revRaf = requestAnimationFrame(step);
     }
 
     function hit(e) {
@@ -974,7 +1004,7 @@
     });
 
     draw();
-    if (!bound) { bound = true; FX.whenVisible(root, function () { FX.play(root); }, opt.th != null ? opt.th : 0.12); }
+    if (!bound) { bound = true; FX.whenVisible(root, function () { FX.play(root); runReveal(); }, opt.th != null ? opt.th : 0.12); }
     if (window.ResizeObserver) {
       new ResizeObserver(function () {
         clearTimeout(rz);
