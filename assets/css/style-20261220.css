@@ -174,46 +174,53 @@ a{color:inherit;text-decoration:none}
 }
 
 /* ---------- 章节头 ---------- */
-.chapter-hero{padding:clamp(112px,9vw,144px) 0 0}
+.chapter-hero{padding:clamp(100px,8vw,128px) 0 0;text-align:center}
 .chapter-hero .kicker{
-  font-size:12px;letter-spacing:.18em;color:var(--accent-deep);font-weight:700;margin-bottom:18px;
+  font-size:12px;letter-spacing:.18em;color:var(--accent-deep);font-weight:700;margin-bottom:16px;
 }
 .chapter-hero h1{
-  font-size:clamp(36px,5vw,66px);line-height:1.12;font-weight:900;letter-spacing:-.02em;
+  font-size:clamp(30px,3.2vw,42px);line-height:1.24;font-weight:900;letter-spacing:-.01em;
   text-shadow:0 1px 0 rgba(255,255,255,.55);
 }
 .chapter-hero .dek{
-  margin-top:24px;margin-bottom:0;max-width:880px;
-  font-size:clamp(16.5px,1.45vw,20px);line-height:1.95;color:var(--muted);
-  border-left:3px solid var(--accent);padding-left:22px;
+  margin:22px auto 0;max-width:740px;
+  font-size:clamp(14px,1.094vw,16px);line-height:1.9;font-weight:400;color:#4b4438;
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif;
+  letter-spacing:.01em;
 }
 
 /* ---------- 正文 ---------- */
 main{padding-bottom:20px;position:relative}
+/* 正文参考作品：居中窄栏（约 53em≈740px）、14px 常规体、1.9 行高、段距 2em、橙色高亮 */
 p{
-  margin:46px 0;color:var(--ink-2);font-size:clamp(16.5px,1.45vw,20px);line-height:1.95;font-weight:300;
-  text-shadow:0 1px 0 rgba(255,252,244,.55);
+  margin:2em auto;color:#4b4438;font-size:clamp(14px,1.094vw,16px);line-height:1.9;font-weight:400;
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif;
+  letter-spacing:.01em;text-shadow:none;
 }
-main .wrap>p{max-width:880px}
-p.lead{font-size:clamp(16.5px,1.45vw,20px);line-height:1.95;color:var(--ink);font-weight:400}
-.hl{color:var(--accent-deep);font-weight:700}
-.hl-red{color:var(--red);font-weight:700}
+main .wrap>p{max-width:740px}
+main .wrap>h2{
+  max-width:740px;margin:2.2em auto 1em;
+  font-size:clamp(21px,2vw,27px);line-height:1.4;font-weight:800;color:var(--ink);
+  letter-spacing:-.01em;
+}
+.hl{color:#e07f00;font-weight:500}
+.hl-red{color:#e07f00;font-weight:500}
 .num{
-  font-weight:700;color:var(--accent-deep);
-  font-size:1.15em;letter-spacing:-.01em;
+  font-weight:500;color:#e07f00;
+  font-size:1em;letter-spacing:0;
   font-variant-numeric:tabular-nums;
 }
 .quote{
-  margin:46px 0;padding:32px 36px;
+  max-width:740px;margin:2em auto;padding:22px 26px;
   background:rgba(253,247,233,.62);
   border-left:4px solid var(--ink);
   border-top:1px solid rgba(120,96,58,.16);
   border-right:1px solid rgba(120,96,58,.12);
   border-bottom:1px solid rgba(120,96,58,.12);
-  font-size:clamp(19px,1.8vw,24px);line-height:1.75;color:var(--ink);font-weight:300;
+  font-size:clamp(15px,1.17vw,17px);line-height:1.9;color:#3d372d;font-weight:400;
   box-shadow:0 12px 28px rgba(96,70,30,.07);
 }
-.quote small{display:block;margin-top:14px;font-size:13px;color:var(--muted);line-height:1.8;font-weight:400}
+.quote small{display:block;margin-top:12px;font-size:12.5px;color:var(--muted);line-height:1.8;font-weight:400}
 
 /* ---------- 大数字 ---------- */
 .stats{
@@ -417,9 +424,8 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
 
 /* ---------- 移动端 ---------- */
 @media (max-width:820px){
-  body{font-size:16px;line-height:1.7;font-weight:300}
-  p{font-size:16.5px;line-height:1.92;margin:32px 0}
-  p.lead{font-size:16.5px;line-height:1.92}
+  body{font-size:14.5px;line-height:1.9;font-weight:400}
+  p{font-size:14.5px;line-height:1.9;margin:2em auto}
   .nav{padding:12px 20px}
   .nav ul{display:none}
   .nav .menu-btn{display:block}
@@ -431,8 +437,8 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .cover .sub{font-size:15.5px;line-height:1.9;margin-top:24px}
   .cover .byline{margin-top:30px;font-size:11px;letter-spacing:.04em}
   .cover::after{font-size:clamp(120px,34vw,220px);bottom:-3vh}
-  .chapter-hero h1{font-size:clamp(34px,8.8vw,42px);line-height:1.2}
-  .chapter-hero .dek{font-size:16.5px;line-height:1.9;padding-left:16px;margin-top:22px}
+  .chapter-hero h1{font-size:clamp(28px,7.4vw,34px);line-height:1.28;letter-spacing:0}
+  .chapter-hero .dek{font-size:14.5px;line-height:1.9;margin-top:16px;max-width:none}
   .stat .v{font-size:40px}
   .badge{padding:2px;opacity:.18}
   .badge::after{inset:2px}
@@ -441,7 +447,7 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
   .grid2,.cases{grid-template-columns:1fr;margin:36px 0}
   figure{margin:36px 0}
   .grid2 figure{margin:0}
-  .quote{margin:36px 0;padding:24px 20px;font-size:18px;line-height:1.75}
+  .quote{margin:2em auto;padding:18px 18px;font-size:15.5px;line-height:1.9}
   .flip-face{padding:22px 20px 18px}
   .flip-art{max-width:360px}
   .flip .kv{gap:18px}
