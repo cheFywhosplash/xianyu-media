@@ -41,7 +41,10 @@
     main.appendChild(layer);
 
     var H = main.offsetHeight;
-    var gutter = Math.max(96, (window.innerWidth - Math.min(1040, window.innerWidth * 0.64)) / 2);
+    // 内容区已加宽到 1160：按新内容宽度算两侧留白，空白不够时不画，避免压到正文
+    var cw = window.innerWidth >= 821 ? Math.min(1160, window.innerWidth - 160) : Math.min(1160, window.innerWidth - 48);
+    var gutter = (window.innerWidth - cw) / 2;
+    if (gutter < 120) return;
     var seed = 0;
     for (var i = 0; i < key.length; i++) seed += key.charCodeAt(i);
 
@@ -49,8 +52,11 @@
       var src = byName[name];
       if (!src) return;
       var slot = SLOTS[i % SLOTS.length];
-      // 大小、歪斜、浓淡、彩铅程度都各不相同，避免排得太整齐
+      // 大小、歪斜、浓淡、彩铅程度都各不相同，避免排得太整齐（大小时按侧边留白封顶）
       var s = 54 + ((seed * 3 + i * 17) % 7) * 8;            // 54 ~ 102px
+      s = Math.max(40, Math.min(s, Math.floor(gutter - 40)));
+      // 右侧还要避开竖状进度条（占右边约 68px）；放不下就不画右侧这一枚
+      if (slot[1] === 'r' && gutter - s - 42 < 76) return;
       var rot = (((seed + i * 13) % 19) - 9);                // -9° ~ +9°
       var rot2 = (((seed + i * 5) % 9) - 4);
       var dop = (0.22 + ((seed + i * 19) % 5) * 0.062).toFixed(3);   // .22 ~ .47
@@ -75,8 +81,9 @@
       d.style.setProperty('--dring', dring);
       d.style.setProperty('--dnm', (11 + Math.round((s - 54) / 16)) + 'px');
       d.style.top = 'calc(' + top + '% + ' + (i * 6) + 'px)';
-      if (slot[1] === 'l') d.style.left = Math.round(gutter * (0.10 + (i % 3) * 0.09)) + 'px';
-      else d.style.right = Math.round(gutter * (0.10 + (i % 3) * 0.09)) + 'px';
+      var pos = Math.round(gutter * (0.10 + (i % 3) * 0.09));
+      if (slot[1] === 'l') d.style.left = Math.max(6, Math.min(pos, Math.round(gutter - s - 26))) + 'px';
+      else d.style.right = Math.min(Math.max(76, pos), Math.round(gutter - s - 42)) + 'px';
 
       d.innerHTML = '<div class="disc"><img alt="" loading="lazy" src="' + BASE + src + '"><span class="ring"></span></div>' +
         '<div class="nm">' + name + '</div>';
