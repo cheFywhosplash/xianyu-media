@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=37">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=38">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -31,18 +31,24 @@
   <div class="wrap">
     <p class="lead reveal">如果"发得多"不能解释阅读，那什么能？县级融媒体被赋予的核心职能，是本地公共信息服务，不应该是仅仅把全国的通稿再发一遍，而是告诉本地人：明天哪里停水、孩子怎么入学、医保怎么上报、村里的路什么时候通。</p>
 
-    <p class="reveal">我们据此构造了一个简单的指数，三个维度等权合成：</p>
+    <p class="reveal">我们据此构造了一个简单的指数，按三个维度加权合成：</p>
 
-    <table class="reveal">
-      <tr><th>维度</th><th>定义</th><th>权重</th></tr>
-      <tr><td>本地指向率</td><td>标题含本县地名、乡镇，或"我县/我市/全镇"等本地指代</td><td class="n">40%</td></tr>
-      <tr><td>服务类内容占比</td><td>民生服务（招聘、停水停电、医保社保、办事）与预警应急（天气、灾害）</td><td class="n">35%</td></tr>
-      <tr><td>原创声明率</td><td>带微信原创标识的推文比例，封顶 40%</td><td class="n">25%</td></tr>
-    </table>
-
-    <figure class="reveal">
-      <div id="rank" class="chart" style="height:720px"></div>
-      <figcaption><b>图 10｜本地信息服务指数排名。</b>仅展示前 12 与后 6。柱子颜色越深表示指数越高；右侧标注该账号的篇均阅读，可与排名对照来看。</figcaption>
+    <figure class="lsvc-figure">
+      <div class="lsvc" id="lsvc">
+        <div class="lsvc-box" id="lsvcBox" role="group" aria-label="38 个账号，按本地信息服务指数分为优秀、普通、不足三层">
+          <div class="lsvc-box-h"><b>38 个账号</b><span>按指数分三层 · 点小球看右侧</span></div>
+          <div class="lsvc-tiers" id="lsvcTiers"></div>
+          <div class="lsvc-tip" id="lsvcTip" aria-hidden="true"></div>
+        </div>
+        <div class="lsvc-panel" id="lsvcPanel" aria-live="polite">
+          <div class="lsvc-empty">
+            <span class="lsvc-empty-ring" aria-hidden="true">←</span>
+            <b>点左边任意一个小球</b>
+            <span>这里会显示这个账号的三项得分、指数构成和推文例子</span>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>图 10｜本地信息服务指数：38 个账号的指数构成。</b>左侧按指数把 38 个账号分为优秀（≥60 分）、普通（40–60 分）、不足（低于 40 分）三层，点击任意小球，右侧显示该账号的本地指向率（标题含本县地名、乡镇或“我县/我市”等本地指代）、服务类内容占比（民生服务＋预警应急）、原创声明率（带微信原创标识），以及指数圆环——整圈为 100 分，服务类内容占比按 25%、原创声明率按 40% 记满分，所以指数不足 100 时圆环不会填满；底部例子均取自该账号的真实推文，点击可看原文。</figcaption>
     </figure>
 
     <p class="reveal">排在前面的，是东胜发布（<span class="num">72.7</span>）、桐乡发布与昆山发布、龙南发布（<span class="num">68.6</span>）。它们的共同点是：标题里大量出现本县地名，服务类内容占比在 <span class="num">15%</span> 以上，原创声明率也不低——东胜发布有 <span class="num">42.3%</span> 的推文带原创标识。</p>
@@ -448,6 +454,8 @@
 <script src="../assets/js/china.js"></script>
 <script src="../assets/js/common.js?v=20261221"></script>
 <script src="../assets/js/chartfx.js?v=20261229"></script>
+<script src="../assets/js/lsvc-examples.js?v=20261220b"></script>
+<script src="../assets/js/lsvc.js?v=20261220c"></script>
 <script>
 const D=window.DATA, A=D.accounts, charts=[];
 const IDX=A.slice().sort((a,b)=>b.index-a.index);
@@ -462,31 +470,6 @@ document.querySelectorAll('.flip').forEach(function(el){
     if(e.key==='Enter'||e.key===' '){e.preventDefault();flipCase(el);}
   });
 });
-
-// 排名：指数前 12 + 后 6（横向立体条：从 0 生长 / 数值滚动 / 悬停只看这一行）
-(function(){
-  const el=document.getElementById('rank');
-  if(!el) return;
-  const top=IDX.slice(0,12), bot=IDX.slice(-6);
-  const cls=a=>a.index>55?'fx-deep':(a.index>35?'fx-gold':'fx-sand');
-  const row=a=>({
-    label:a.name, value:a.index, cls:cls(a),
-    html:'<span class="fx-rk-idx">指数 <b>'+a.index+'</b></span>　<span class="fx-rk-read">阅读 '+fmt(a.mean)+'</span>'
-  });
-  const rows=top.map(row);
-  rows.push({raw:'<div class="fx-rank-break"><i></i><span>中间 20 个账号省略</span><i></i></div>', value:0, label:'…'});
-  bot.forEach(a=>rows.push(row(a)));
-  const at=i=>i<12?top[i]:(i>12?bot[i-13]:null);
-  FX.hbars(el, {
-    cls:'fx-rank',
-    aria:'本地信息服务指数排名前 12 与后 6 的账号，横向条形图',
-    rows:rows, max:80, gap:30,
-    tip:i=>{
-      const a=at(i); if(!a) return '';
-      return '<b>'+a.name+'</b><br>指数 '+a.index+'<br>本地指向 '+a.localShare+'% · 服务 '+a.svcShare+'%<br>原创声明 '+a.orig+'%<br>篇均阅读 '+fmtFull(a.mean);
-    }
-  });
-})();
 
 // 散点：本地信息服务指数 × 篇均阅读（气泡逐球弹出 / 悬停只看这一球）
 (function(){
@@ -1038,6 +1021,7 @@ document.querySelectorAll('.flip').forEach(function(el){
   },{threshold:.2}).observe(el);
 })();
 
+if(window.LSVC) LSVC(charts);
 onResize(charts);
 </script>
 <script src="../assets/js/doodles.js?v=20261222"></script>
