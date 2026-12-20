@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>活跃的假象｜38 个县级融媒体公众号的 4,668 篇推文</title>
-<link rel="stylesheet" href="assets/css/style-20261220.css?v=30">
+<link rel="stylesheet" href="assets/css/style-20261220.css?v=31">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -53,17 +53,18 @@
 
     <p class="reveal">这不是孤例，我们把 38 个号按"发布强度"和"篇均阅读"放进同一张四象限图，有 <span class="num">10</span> 个号落在"高发低效"这一格——它们贡献了样本中 <span class="num">26%</span> 的推文，却只换来很少的注意力。而真正获得高阅读量的帐号，往往并不“高产”。</p>
 
-    <div class="grid2 reveal">
-      <figure class="fig-wide">
-        <div class="drill-wrap">
-          <div class="drill-head">
-            <nav class="drill-crumb" id="c1crumb" aria-label="下钻路径"></nav>
-            <button class="drill-back" id="c1back" type="button" hidden>← 返回上一级</button>
-          </div>
-          <div id="c1" class="chart drill"></div>
+    <figure class="reveal">
+      <div class="drill-wrap">
+        <div class="drill-head">
+          <nav class="drill-crumb" id="c1crumb" aria-label="下钻路径"></nav>
+          <button class="drill-back" id="c1back" type="button" hidden>← 返回上一级</button>
         </div>
-        <figcaption><b>篇均阅读的两端。</b>38 个账号中，最高与最低相差近 40 倍。</figcaption>
-      </figure>
+        <div id="c1" class="chart drill"></div>
+      </div>
+      <figcaption><b>篇均阅读的两端。</b>38 个账号中，最高与最低相差近 40 倍。</figcaption>
+    </figure>
+
+    <div class="grid2 reveal">
       <figure>
         <div id="c2" class="chart"></div>
         <figcaption><b>头条与次条。</b>同一次群发里，第一条和后面几条的阅读量几乎不在一个量级。</figcaption>
@@ -174,7 +175,7 @@ const axisOf = (maxV) => {
     const rows = rowsOf(id);
     if (!rows.length) return;
     const n = rows.length, leaf = id.indexOf('a:') === 0;
-    const narrow = el.clientWidth < 680;
+    const narrow = el.clientWidth < 780;
     lastW = el.clientWidth;
     const vals = rows.map(r => r[1]);
     const ax = axisOf(Math.max.apply(null, vals));
@@ -202,7 +203,7 @@ const axisOf = (maxV) => {
         num: true,
         cuf: leaf ? 'int' : 'wan',
         suf: leaf && !narrow ? ' 篇' : '',
-        label: i => !(narrow && n > 8 && i > 2)
+        label: i => !(narrow && n > 8 && i > 2 && i < n - 1)
       }],
       gap: n > 12 ? 34 : (n > 6 ? 46 : 64),
       tip: i => tipOf(id, rows, i),

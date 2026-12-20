@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=30">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=31">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -958,6 +958,7 @@ document.querySelectorAll('.flip').forEach(function(el){
   const el=document.getElementById('tree');
   if(!el) return;
   const narrow=el.clientWidth<700;
+  const tight=el.clientWidth<860;
   const byProv={};
   A.forEach(a=>{(byProv[a.prov]=byProv[a.prov]||[]).push(a);});
   const MN=Math.min.apply(null,A.map(a=>a.mean)), MX=Math.max.apply(null,A.map(a=>a.mean));
@@ -1002,7 +1003,7 @@ document.querySelectorAll('.flip').forEach(function(el){
     label:{show:true,fontSize:narrow?8.5:11,overflow:'truncate',
       formatter:function(p){return (p.data||{}).name||'';}},
     upperLabel:{show:true,height:narrow?15:21,fontSize:narrow?8.5:11.5,fontWeight:700,color:C.ink,
-      formatter:function(p){const d=p.data||{};if(!d.accs)return d.name||'';return narrow?d.name:(d.name+'　'+d.accs+' 个号');}},
+      formatter:function(p){const d=p.data||{};if(!d.accs)return d.name||'';return (narrow||tight)?d.name:(d.name+'　'+d.accs+' 个号');}},
     itemStyle:{borderColor:'#f8efdc',borderWidth:2,gapWidth:2},
     levels:[
       {itemStyle:{borderWidth:0,gapWidth:4,borderColor:'#f8efdc'}},

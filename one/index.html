@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"虚火"｜发得越多，看得越少？</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=30">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=31">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -140,12 +140,14 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
   const host=document.getElementById('quad');
   if(!host) return;
   const LABEL=['大潮网','桐乡发布','江阴发布','昆山发布','嘉善发布','东胜发布','微万州','厚街发布','最红安','看巴南','惠安速报','抚松发布','今日逊克','寿光融媒'];
+  const SMALL=host.clientWidth<860;
+  const KW=Math.max(.72,Math.min(1,host.clientWidth/1080));
   const XMAX=18, YMAX=28000;
   const pts=A.map(d=>{
     const hi=d.rate>mx&&d.mean<my;
     return {
       x:d.rate, y:d.mean, name:d.name,
-      r:Math.max(7,Math.min(44,Math.sqrt(d.total)/48))/2,
+      r:Math.max(7,Math.min(44,Math.sqrt(d.total)/48))/2*KW,
       fill: hi?'url(#fxbRed)':'url(#fxbAmb)', stroke: hi?C.red:C.deep, sw:.9,
       aria: d.name+'，每活跃日发文 '+d.rate+' 条，篇均阅读 '+fmtFull(d.mean),
       html:'<b>'+d.name+'</b><br>每活跃日发文：'+d.rate+' 条<br>篇均阅读：'+fmtFull(d.mean)+'<br>中位阅读：'+fmtFull(d.median)+'<br>总阅读：'+fmt(d.total)
@@ -163,7 +165,7 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
     xfmt:v=>v, yfmt:v=>v===0?'0':(v/1000)+'k',
     xname:'每活跃日发文量（条）', yname:'篇均阅读',
     pl:64, pr:34, pt:44, pb:56, plN:42, prN:16, ptN:32, pbN:48,
-    points:pts, labels:n=>n?['大潮网','桐乡发布','东胜发布','最红安','今日逊克','寿光融媒']:LABEL, order:order, stagger:18,
+    points:pts, labels:n=>(n||SMALL)?['大潮网','桐乡发布','东胜发布','最红安','今日逊克','寿光融媒']:LABEL, order:order, stagger:18,
     layers:function(c){
       const X=c.X, Y=c.Y, P=c.P, W=c.W, H=c.H;
       const rect=(x0,y0,x1,y1,fill)=>'<rect x="'+X(x0).toFixed(1)+'" y="'+Y(y1).toFixed(1)+'" width="'+(X(x1)-X(x0)).toFixed(1)+'" height="'+(Y(y0)-Y(y1)).toFixed(1)+'" fill="'+fill+'"/>';
@@ -177,7 +179,7 @@ const mx=med(A.map(d=>d.rate)), my=med(A.map(d=>d.mean));
       s+=rect(mx,0,XMAX,my,'rgba(192,57,43,.11)');
       s+='<line class="fx-median" x1="'+X(mx).toFixed(1)+'" y1="'+Y(0).toFixed(1)+'" x2="'+X(mx).toFixed(1)+'" y2="'+Y(YMAX).toFixed(1)+'"/>';
       s+='<line class="fx-median" x1="'+X(0).toFixed(1)+'" y1="'+Y(my).toFixed(1)+'" x2="'+X(XMAX).toFixed(1)+'" y2="'+Y(my).toFixed(1)+'"/>';
-      s+='<text class="fx-median-tag" x="'+(X(mx)+6).toFixed(1)+'" y="'+(c.narrow?P.t-8:Y(YMAX)+15).toFixed(1)+'">中位 6.7 条</text>';
+      s+='<text class="fx-median-tag" x="'+(X(mx)-6).toFixed(1)+'" y="'+(c.narrow?P.t-8:Y(YMAX)+15).toFixed(1)+'" text-anchor="end">中位 6.7 条</text>';
       s+='<text class="fx-median-tag" x="'+(X(0)+6).toFixed(1)+'" y="'+(Y(my)-6).toFixed(1)+'">中位 5,060</text>';
       const tag=(t,x,y,fill,anchor)=>'<text class="fx-quad-tag" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+(anchor||'start')+'" fill="'+fill+'">'+t+'</text>';
       s+=tag('低发高效', P.l+8, P.t+16, '#c9a45c');

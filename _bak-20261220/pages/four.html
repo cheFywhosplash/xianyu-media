@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>"回声"｜谁在真正做本地服务</title>
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=30">
+</head>
+<body>
+<div class="progress"><i></i></div>
+<nav class="nav">
+  <a class="brand" href="../index.html">活跃的<em>假象</em></a>
+  <ul>
+    <li><a href="../one/index.html">"虚火"</a></li>
+    <li><a href="../two/index.html">"同质"</a></li>
+    <li><a href="../three/index.html">"错位"</a></li>
+    <li><a href="index.html" class="on">"回声"</a></li>
+  </ul>
+  <button class="menu-btn" onclick="location.href='../index.html'">回到开头 ↑</button>
+</nav>
+
+<header class="chapter-hero">
+  <div class="wrap">
+    <div class="kicker">第四章　·　回声</div>
+    <h1>谁在真正做<br><span class="hl">本地公共信息服务</span>？</h1>
+    <p class="dek">我们把"本地指向、服务内容、原创程度"合成一个指数，得到的排名和阅读量排名，近乎可以视作两套秩序。</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="lead reveal">如果"发得多"不能解释阅读，那什么能？县级融媒体被赋予的核心职能，是本地公共信息服务，不应该是仅仅把全国的通稿再发一遍，而是告诉本地人：明天哪里停水、孩子怎么入学、医保怎么上报、村里的路什么时候通。</p>
+
+    <p class="reveal">我们据此构造了一个简单的指数，三个维度等权合成：</p>
+
+    <table class="reveal">
+      <tr><th>维度</th><th>定义</th><th>权重</th></tr>
+      <tr><td>本地指向率</td><td>标题含本县地名、乡镇，或"我县/我市/全镇"等本地指代</td><td class="n">40%</td></tr>
+      <tr><td>服务类内容占比</td><td>民生服务（招聘、停水停电、医保社保、办事）与预警应急（天气、灾害）</td><td class="n">35%</td></tr>
+      <tr><td>原创声明率</td><td>带微信原创标识的推文比例，封顶 40%</td><td class="n">25%</td></tr>
+    </table>
+
+    <figure class="reveal">
+      <div id="rank" class="chart" style="height:720px"></div>
+      <figcaption><b>图 10｜本地信息服务指数排名。</b>仅展示前 12 与后 6。柱子颜色越深表示指数越高；右侧标注该账号的篇均阅读，可与排名对照来看。</figcaption>
+    </figure>
+
+    <p class="reveal">排在前面的，是东胜发布（<span class="num">72.7</span>）、桐乡发布与昆山发布、龙南发布（<span class="num">68.6</span>）。它们的共同点是：标题里大量出现本县地名，服务类内容占比在 <span class="num">15%</span> 以上，原创声明率也不低——东胜发布有 <span class="num">42.3%</span> 的推文带原创标识。</p>
+
+    <p class="reveal">排在末尾的是云潮新闻（<span class="num">12.6</span>）。它的 120 篇推文里，标题出现本地指向的只有 <span class="hl-red">2.5%</span>，内容多是"西安一男子""29 岁男演员""3 名游客误入婚宴"这类全国社会新闻——严格说，它更像一个搬运营销号，而不是县级融媒体。</p>
+
+    <figure class="reveal">
+      <div id="scatter" class="chart"></div>
+      <figcaption><b>图 11｜服务指数与篇均阅读。</b>横轴为本地信息服务指数，纵轴为篇均阅读。两者相关系数仅 0.13——把服务做好，并不会自动换来流量。</figcaption>
+    </figure>
+
+    <p class="reveal">这张图是整篇报道里最不"爽"的一张。它说明：<b>做本地服务和获得高阅读，本质上是不同的事物。</b>云潮新闻的指数垫底，篇均阅读却有 9,821，排第 7；今日逊克的指数 63.8，服务类内容占比 32%，篇均阅读只有 664，全样本最低。</p>
+
+    <p class="reveal">这正是"活跃假象"的另一面：当考核只看阅读量、只看更新条数时，账号会被推向成本最低、流量最高的路径，即搬运全国新闻；而真正需要投入采写的本地服务信息，因为噱头不足、回报率低，反而被边缘化。</p>
+
+    <figure class="reveal map-figure">
+      <div class="map-stage" id="mapStage">
+        <div class="map-box" id="mapBox">
+          <div id="map" class="chart"></div>
+          <div class="map-inset" aria-hidden="true">
+            <div id="inset"></div>
+            <span>南海诸岛</span>
+          </div>
+          <div class="map-hint" id="mapHint">点击任一省份，放大查看该省样本</div>
+        </div>
+        <aside class="map-card is-empty" id="mapCard" aria-live="polite" aria-label="省份信息">
+          <div class="mc-fx" id="mcFx" aria-hidden="true"></div>
+          <div class="mc-in" id="mcIn"></div>
+        </aside>
+      </div>
+      <figcaption><b>图 12｜样本的地理分布与篇均阅读。</b>颜色越深表示该省样本账号的篇均阅读越高。每省仅 1—5 个账号，只能作地理参照，不能据此推断省际差异。点击地图上的省份，镜头会推近到该省，旁侧卡片给出它的样本账号、推文量与篇均阅读。<br>底图：DataV.GeoAtlas 标准行政区划（含台湾省、南海诸岛及九段线），仅用于示意，不作为国界依据。</figcaption>
+    </figure>
+
+    <p class="reveal">地理上，样本覆盖 19 个省份。浙江的 5 个账号篇均阅读最高（13,717），江苏 4 个账号次之（9,056）；吉林、山东、云南、辽宁的样本账号篇均阅读均低于 2,100。但每个省只有 1—5 个账号，这更像是一组个案的位置标记，而不是省际比较。</p>
+
+    <figure class="reveal figure-wide">
+      <div id="tree" class="chart" style="height:clamp(540px,46vw,660px)"></div>
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;line-height:1;color:#7b7469;letter-spacing:.04em;margin:10px 2px 0">
+        <span>篇均阅读 664</span>
+        <i style="display:block;width:120px;height:7px;background:linear-gradient(90deg,#f4ede0,#ecd6a8,#f0b95c,#e08e2a,#c86b12,#9e4c0c)"></i>
+        <span>26,347</span>
+      </div>
+      <figcaption><b>图 13｜把地图拆成块：19 个省、38 个账号。</b>矩形树图里每个小格是一个账号，格的面积等于它的推文数，颜色越深表示篇均阅读越高；图形每 4 秒在矩形树图与旭日图之间切换一次——同一份数据，换一种画法，内圈是省、外圈是号。浙江 5 个号 603 篇、重庆 4 个号 489 篇、江苏 4 个号 480 篇，三块合起来就占了样本的三分之一；但块的大小与颜色并不重合：最红安 133 篇、篇均 2,375，大潮网 120 篇、篇均 26,347。悬停可看每个账号的篇数与篇均。</figcaption>
+    </figure>
+
+    <h2 class="reveal">四个账号代表的四种活法</h2>
+
+    <div class="cases reveal" id="cases">
+      <div class="flip" role="button" tabindex="0" aria-pressed="false" aria-label="服务 + 流量 · 东胜发布，点击翻牌" onclick="flipCase(this)">
+        <div class="flip-in">
+          <div class="flip-face flip-front" aria-hidden="true">
+            <div class="tag">服务 + 流量</div>
+            <div class="flip-art">
+              <!-- 简笔画：左边对着人群讲解，右边推着写有「流量」的包裹 -->
+              <svg viewBox="0 0 340 170" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <g stroke="#241e16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 154H166" stroke-width="2" opacity=".5"/>
+                  <path d="M184 154H330" stroke-width="2" opacity=".5"/>
+                  <!-- 后排听众 -->
+                  <g fill="#f4e8d1" stroke-width="2.1">
+                    <circle cx="30" cy="110" r="6.5"/><path d="M19 130c1-8 5-12 11-12s10 4 11 12"/>
+                    <circle cx="50" cy="106" r="6.5"/><path d="M39 126c1-8 5-12 11-12s10 4 11 12"/>
+                    <circle cx="70" cy="110" r="6.5"/><path d="M59 130c1-8 5-12 11-12s10 4 11 12"/>
+                  </g>
+                  <!-- 前排听众 -->
+                  <g fill="#fdf7e9" stroke-width="2.1">
+                    <circle cx="20" cy="132" r="6.5"/><path d="M9 152c1-8 5-12 11-12s10 4 11 12"/>
+                    <circle cx="42" cy="133" r="6.5"/><path d="M31 153c1-8 5-12 11-12s10 4 11 12"/>
+                    <circle cx="64" cy="132" r="6.5"/><path d="M53 152c1-8 5-12 11-12s10 4 11 12"/>
+                    <circle cx="86" cy="133" r="6.5"/><path d="M75 153c1-8 5-12 11-12s10 4 11 12"/>
+                  </g>
+                  <!-- 讲解的人（黄色团子），张着嘴举手对着人群讲 -->
+                  <g transform="translate(134 152) scale(0.82) translate(0 -128)" stroke="#241e16" stroke-width="2.93" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="-15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <ellipse cx="15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <path d="M-22 98L-21 117Q-21 123 -15 123L-10 123Q-5 123 -5 117L-5 98Z" fill="#f7c443"/>
+                    <path d="M5 98L5 117Q5 123 10 123L15 123Q21 123 21 117L22 98Z" fill="#f7c443"/>
+                    <path d="M0 0C15 0 24 14 24 34C24 50 31 62 34 80C37 96 32 104 22 107L-22 107C-32 104 -37 96 -34 80C-31 62 -24 50 -24 34C-24 14 -15 0 0 0Z" fill="#f7c443"/>
+                    <ellipse cx="0" cy="79" rx="22" ry="25" fill="#f9e2a2" stroke="none"/>
+                    <circle cx="-11" cy="27" r="9" fill="#fbfdf8" stroke-width="2.32"/>
+                    <circle cx="13" cy="24" r="8.5" fill="#fbfdf8" stroke-width="2.32"/>
+                    <circle cx="-8.5" cy="28" r="5.2" fill="#4aa35a" stroke="none"/>
+                    <circle cx="15.5" cy="25" r="5" fill="#4aa35a" stroke="none"/>
+                    <circle cx="-7.2" cy="28.6" r="2.5" fill="#141a13" stroke="none"/>
+                    <circle cx="16.6" cy="25.6" r="2.4" fill="#141a13" stroke="none"/>
+                    <circle cx="-9.6" cy="26.3" r="1.15" fill="#fff" stroke="none"/>
+                    <circle cx="14.2" cy="23.3" r="1.1" fill="#fff" stroke="none"/>
+                    <path d="M-8 42Q0 55 8 42Z" fill="#8c3c2e" stroke-width="2.32"/><path d="M-4.5 46.5Q0 50.5 4.5 46.5Z" fill="#e08d7a" stroke="none"/>
+                  </g>
+                  <path d="M112 34l-7-5M109 43l-9-1" stroke-width="1.8" opacity=".65"/>
+                </g>
+                <path d="M110.2 96.2Q96.0 78.0 100.0 42.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M110.2 96.2Q96.0 78.0 100.0 42.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="100" cy="42" r="5.5" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                <path d="M157.8 96.2Q178.0 72.0 163.0 40.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M157.8 96.2Q178.0 72.0 163.0 40.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="163" cy="40" r="5.5" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                <g stroke="#241e16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- 推车的人（黄色团子） -->
+                  <g transform="translate(214 152) scale(0.72) translate(0 -128)" stroke="#241e16" stroke-width="3.33" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="-15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <ellipse cx="15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <path d="M-22 98L-21 117Q-21 123 -15 123L-10 123Q-5 123 -5 117L-5 98Z" fill="#f7c443"/>
+                    <path d="M5 98L5 117Q5 123 10 123L15 123Q21 123 21 117L22 98Z" fill="#f7c443"/>
+                    <path d="M0 0C15 0 24 14 24 34C24 50 31 62 34 80C37 96 32 104 22 107L-22 107C-32 104 -37 96 -34 80C-31 62 -24 50 -24 34C-24 14 -15 0 0 0Z" fill="#f7c443"/>
+                    <ellipse cx="0" cy="79" rx="22" ry="25" fill="#f9e2a2" stroke="none"/>
+                    <circle cx="-11" cy="27" r="9" fill="#fbfdf8" stroke-width="2.64"/>
+                    <circle cx="13" cy="24" r="8.5" fill="#fbfdf8" stroke-width="2.64"/>
+                    <circle cx="-8.5" cy="28" r="5.2" fill="#4aa35a" stroke="none"/>
+                    <circle cx="15.5" cy="25" r="5" fill="#4aa35a" stroke="none"/>
+                    <circle cx="-7.2" cy="28.6" r="2.5" fill="#141a13" stroke="none"/>
+                    <circle cx="16.6" cy="25.6" r="2.4" fill="#141a13" stroke="none"/>
+                    <circle cx="-9.6" cy="26.3" r="1.15" fill="#fff" stroke="none"/>
+                    <circle cx="14.2" cy="23.3" r="1.1" fill="#fff" stroke="none"/>
+                    <path d="M-7 43Q0 46 7 43" stroke-width="2.84"/>
+                  </g>
+                  <path d="M170 102h12M164 112h13" stroke-width="1.8" opacity=".55"/>
+                  <!-- 小推车与包裹 -->
+                  <path d="M236 103L252 118"/>
+                  <rect x="250" y="118" width="64" height="24" rx="2" fill="#f4e8d1"/>
+                  <circle cx="264" cy="146" r="7" fill="#fdf7e9"/>
+                  <circle cx="300" cy="146" r="7" fill="#fdf7e9"/>
+                  <circle cx="264" cy="146" r="1.6" fill="#241e16" stroke="none"/>
+                  <circle cx="300" cy="146" r="1.6" fill="#241e16" stroke="none"/>
+                  <rect x="260" y="82" width="44" height="36" rx="1" fill="#fdf7e9"/>
+                  <path d="M270 82q4-5 8 0" stroke-width="1.8"/>
+                  <text x="282" y="105" text-anchor="middle" font-size="15" font-weight="700" fill="#241e16" stroke="none" font-family="'Microsoft YaHei','PingFang SC',sans-serif">流量</text>
+                </g>
+                <path d="M193.1 103.0Q214.0 118.0 245.0 108.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M193.1 103.0Q214.0 118.0 245.0 108.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="245" cy="108" r="5.5" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                <path d="M234.9 103.0Q249.0 105.0 250.0 115.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M234.9 103.0Q249.0 105.0 250.0 115.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="250" cy="115" r="5.5" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+              </svg>
+            </div>
+            <span class="flip-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 8a4.8 4.8 0 1 1-1.5-3.5"/><path d="M12.9 2v3.1h-3.1"/></svg>点击翻牌</span>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-back-top"><div class="tag">服务 + 流量</div><span class="flip-backhint">点击翻回</span></div>
+            <h3>东胜发布<img class="case-logo" src="../assets/avatars/av01.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></h3>
+            <p>内蒙古鄂尔多斯。42.3% 的推文带原创标识，服务类内容占 21.1%，篇均阅读 7,624。指数第一，阅读也在前六——样本里少见的两全。</p>
+            <div class="kv"><div>指数<b>72.7</b></div><div>篇均阅读<b>7,624</b></div><div>日均<b>5.3 条</b></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flip" role="button" tabindex="0" aria-pressed="false" aria-label="本地深耕 · 桐乡发布，点击翻牌" onclick="flipCase(this)">
+        <div class="flip-in">
+          <div class="flip-face flip-front" aria-hidden="true">
+            <div class="tag">本地深耕</div>
+            <div class="flip-art">
+              <!-- 简笔画：脖子搭着毛巾、举着锄头耕地 -->
+              <svg viewBox="0 0 340 170" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <g stroke="#241e16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- 田垄 -->
+                  <path d="M14 148Q170 132 326 148" stroke-width="2" opacity=".55"/>
+                  <path d="M34 158Q170 144 306 158" stroke-width="2" opacity=".42"/>
+                  <path d="M70 166Q170 157 270 166" stroke-width="2" opacity=".3"/>
+                  <path d="M74 151q3-3 6 0M250 151q3-3 6 0M124 159q3-3 6 0" stroke-width="1.8" opacity=".55"/>
+                  <path d="M104 148v-11M104 141q-7-5-10 0M104 143q7-6 11-1" stroke="#a8630a" stroke-width="2.2"/>
+                  <!-- 人（黄色团子），脖子上搭着毛巾 -->
+                  <g transform="translate(172 156) scale(0.8) translate(0 -128)" stroke="#241e16" stroke-width="3.00" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="-15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <ellipse cx="15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <path d="M-22 98L-21 117Q-21 123 -15 123L-10 123Q-5 123 -5 117L-5 98Z" fill="#f7c443"/>
+                    <path d="M5 98L5 117Q5 123 10 123L15 123Q21 123 21 117L22 98Z" fill="#f7c443"/>
+                    <path d="M0 0C15 0 24 14 24 34C24 50 31 62 34 80C37 96 32 104 22 107L-22 107C-32 104 -37 96 -34 80C-31 62 -24 50 -24 34C-24 14 -15 0 0 0Z" fill="#f7c443"/>
+                    <ellipse cx="0" cy="79" rx="22" ry="25" fill="#f9e2a2" stroke="none"/>
+                    <circle cx="-11" cy="27" r="9" fill="#fbfdf8" stroke-width="2.37"/>
+                    <circle cx="13" cy="24" r="8.5" fill="#fbfdf8" stroke-width="2.37"/>
+                    <circle cx="-8.5" cy="28" r="5.2" fill="#4aa35a" stroke="none"/>
+                    <circle cx="15.5" cy="25" r="5" fill="#4aa35a" stroke="none"/>
+                    <circle cx="-7.2" cy="28.6" r="2.5" fill="#141a13" stroke="none"/>
+                    <circle cx="16.6" cy="25.6" r="2.4" fill="#141a13" stroke="none"/>
+                    <circle cx="-9.6" cy="26.3" r="1.15" fill="#fff" stroke="none"/>
+                    <circle cx="14.2" cy="23.3" r="1.1" fill="#fff" stroke="none"/>
+                    <path d="M-7 43Q0 46 7 43" stroke-width="2.57"/>
+                  </g>
+                  <path d="M153 94Q172 104 191 94" stroke="#b23a2c" stroke-width="4.4"/>
+                  <path d="M158 97L153 116M186 97L191 119" stroke="#b23a2c" stroke-width="3.6"/>
+                  <!-- 锄头 -->
+                  <path d="M108 84L240 140" stroke="#9c6226" stroke-width="3.6"/>
+                  <path d="M232 134L258 146L246 163L220 152Z" fill="#c9bda8" stroke-width="2.2"/>
+                </g>
+                <path d="M148.8 101.6Q150.0 108.0 157.0 105.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M148.8 101.6Q150.0 108.0 157.0 105.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="157" cy="105" r="5.0" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                <path d="M195.2 101.6Q188.0 114.0 172.0 111.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M195.2 101.6Q188.0 114.0 172.0 111.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="172" cy="111" r="5.0" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+              </svg>
+            </div>
+            <span class="flip-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 8a4.8 4.8 0 1 1-1.5-3.5"/><path d="M12.9 2v3.1h-3.1"/></svg>点击翻牌</span>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-back-top"><div class="tag">本地深耕</div><span class="flip-backhint">点击翻回</span></div>
+            <h3>桐乡发布<img class="case-logo" src="../assets/avatars/av18.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></h3>
+            <p>浙江嘉兴。90% 的标题带本地指向，篇均阅读 16,970，全样本第二。日均只发 6.7 条，不靠“人海战术”。</p>
+            <div class="kv"><div>指数<b>68.6</b></div><div>篇均阅读<b>16,970</b></div><div>本地指向<b>90%</b></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flip" role="button" tabindex="0" aria-pressed="false" aria-label="流量逻辑 · 云潮新闻，点击翻牌" onclick="flipCase(this)">
+        <div class="flip-in">
+          <div class="flip-face flip-front" aria-hidden="true">
+            <div class="tag">流量逻辑</div>
+            <div class="flip-art">
+              <!-- 简笔画：推着小车，车上包裹写着「流量」 -->
+              <svg viewBox="0 0 340 170" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <path d="M36 166H304" stroke="#241e16" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+                <g stroke="#241e16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- 推车的人（黄色团子） -->
+                  <g transform="translate(100 164) scale(1.08) translate(0 -128)" stroke="#241e16" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="-15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <ellipse cx="15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+                    <path d="M-22 98L-21 117Q-21 123 -15 123L-10 123Q-5 123 -5 117L-5 98Z" fill="#f7c443"/>
+                    <path d="M5 98L5 117Q5 123 10 123L15 123Q21 123 21 117L22 98Z" fill="#f7c443"/>
+                    <path d="M0 0C15 0 24 14 24 34C24 50 31 62 34 80C37 96 32 104 22 107L-22 107C-32 104 -37 96 -34 80C-31 62 -24 50 -24 34C-24 14 -15 0 0 0Z" fill="#f7c443"/>
+                    <ellipse cx="0" cy="79" rx="22" ry="25" fill="#f9e2a2" stroke="none"/>
+                    <circle cx="-11" cy="27" r="9" fill="#fbfdf8" stroke-width="1.76"/>
+                    <circle cx="13" cy="24" r="8.5" fill="#fbfdf8" stroke-width="1.76"/>
+                    <circle cx="-8.5" cy="28" r="5.2" fill="#4aa35a" stroke="none"/>
+                    <circle cx="15.5" cy="25" r="5" fill="#4aa35a" stroke="none"/>
+                    <circle cx="-7.2" cy="28.6" r="2.5" fill="#141a13" stroke="none"/>
+                    <circle cx="16.6" cy="25.6" r="2.4" fill="#141a13" stroke="none"/>
+                    <circle cx="-9.6" cy="26.3" r="1.15" fill="#fff" stroke="none"/>
+                    <circle cx="14.2" cy="23.3" r="1.1" fill="#fff" stroke="none"/>
+                    <path d="M-7 43Q0 46 7 43" stroke-width="1.96"/>
+                  </g>
+                  <path d="M42 128h16M34 144h18" stroke-width="2.4" opacity=".55"/>
+                  <!-- 小推车与包裹 -->
+                  <path d="M149 90.5L173 113"/>
+                  <rect x="170" y="113" width="96" height="36" rx="3" fill="#f4e8d1"/>
+                  <circle cx="191" cy="155" r="10.5" fill="#fdf7e9"/>
+                  <circle cx="245" cy="155" r="10.5" fill="#fdf7e9"/>
+                  <circle cx="191" cy="155" r="2.4" fill="#241e16" stroke="none"/>
+                  <circle cx="245" cy="155" r="2.4" fill="#241e16" stroke="none"/>
+                  <rect x="185" y="59" width="66" height="54" rx="1.5" fill="#fdf7e9"/>
+                  <path d="M200 59q6-7.5 12 0" stroke-width="2.6"/>
+                  <text x="218" y="94" text-anchor="middle" font-size="21.5" font-weight="700" fill="#241e16" stroke="none" font-family="'Microsoft YaHei','PingFang SC',sans-serif">流量</text>
+                </g>
+                <path d="M68.7 90.6Q118.0 118.0 165.0 106.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M68.7 90.6Q118.0 118.0 165.0 106.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="165" cy="106" r="5.5" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                <path d="M131.3 90.6Q150.0 102.0 171.0 111.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M131.3 90.6Q150.0 102.0 171.0 111.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="171" cy="111" r="5.5" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+              </svg>
+            </div>
+            <span class="flip-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 8a4.8 4.8 0 1 1-1.5-3.5"/><path d="M12.9 2v3.1h-3.1"/></svg>点击翻牌</span>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-back-top"><div class="tag">流量逻辑</div><span class="flip-backhint">点击翻回</span></div>
+            <h3>云潮新闻<img class="case-logo" src="../assets/avatars/av02.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></h3>
+            <p>浙江。本地指向 2.5%，服务类内容 8.3%，指数全样本最低；篇均阅读 9,821，却排第 7。搬运全国社会新闻，是这个样本里性价比最高的做法。</p>
+            <div class="kv"><div>指数<b>12.6</b></div><div>篇均阅读<b>9,821</b></div><div>本地指向<b>2.5%</b></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flip" role="button" tabindex="0" aria-pressed="false" aria-label="服务无人看 · 今日逊克，点击翻牌" onclick="flipCase(this)">
+        <div class="flip-in">
+          <div class="flip-face flip-front" aria-hidden="true">
+            <div class="tag">服务无人看</div>
+            <div class="flip-art">
+              <!-- 简笔画：右边火柴人发传单，左边一大两小卡通鱼嫌弃地走开 -->
+              <svg viewBox="0 0 340 170" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <g stroke="#241e16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 154H330" stroke-width="2" opacity=".5"/>
+                  <!-- 走开的一家：高个儿 + 两个小的（卡通鱼造型，来自表情包梗图） -->
+                  <!-- 高个儿：花衬衫、大白眼、张嘴嫌弃 -->
+                  <path d="M86 100H134V147Q134 154 127 154H93Q86 154 86 147Z" fill="#b8c0e6" stroke-width="2.4"/>
+                  <path d="M87 46Q87 15 110 15Q133 15 133 46V101H87Z" fill="#f0b072" stroke-width="2.4"/>
+                  <!-- 半耷拉的上眼皮 + 斜眼 + 撇嘴 -->
+                  <ellipse cx="121" cy="24" rx="9.5" ry="12.5" fill="#fffdf8" stroke-width="2.2"/>
+                  <ellipse cx="121" cy="15" rx="10.4" ry="8.4" fill="#f0b072" stroke-width="2.2"/>
+                  <circle cx="125" cy="29.5" r="3.2" fill="#241e16" stroke="none"/>
+                  <ellipse cx="103" cy="25" rx="11" ry="13.5" fill="#fffdf8" stroke-width="2.2"/>
+                  <ellipse cx="103" cy="15.5" rx="11.8" ry="9" fill="#f0b072" stroke-width="2.2"/>
+                  <circle cx="108" cy="30.5" r="3.4" fill="#241e16" stroke="none"/>
+                  <path d="M92 9Q98 4 106 6.5M116 6.5Q124 4 131 9" stroke-width="2.6"/>
+                  <path d="M94 48Q110 41 128 48Q131 65 113 67Q95 66 94 48Z" fill="#8c3c2e" stroke-width="2.4" transform="rotate(-7 111 55)"/>
+                  <path d="M98 61Q112 54 125 61Q122 65 112 66.5Q101 65.5 98 61Z" fill="#e08d7a" stroke-width="1.6" transform="rotate(-7 111 55)"/>
+                  <!-- 左边小的：棕褐色，眯眼撇嘴 -->
+                  <path d="M39 107Q39 96 51 96Q63 96 63 107V149Q63 154 58 154H44Q39 154 39 149Z" fill="#c98a5c" stroke-width="2.4"/>
+                  <path d="M38 93L49 96M55 96L65 92" stroke-width="2.2"/>
+                  <ellipse cx="46" cy="105" rx="7.5" ry="9.5" fill="#fffdf8" stroke-width="2.1"/>
+                  <ellipse cx="58.5" cy="104" rx="7.5" ry="9.5" fill="#fffdf8" stroke-width="2.1"/>
+                  <circle cx="50" cy="107" r="2.6" fill="#241e16" stroke="none"/>
+                  <circle cx="62.5" cy="106" r="2.6" fill="#241e16" stroke="none"/>
+                  <path d="M44 121Q52 117 60 121Q52 126 44 121Z" fill="#8c3c2e" stroke-width="2"/>
+                  <path d="M41 125Q32 131 27 139" stroke-width="5.4"/>
+                  <path d="M41 125Q32 131 27 139" stroke="#c98a5c" stroke-width="3.2"/>
+                  <circle cx="27" cy="139" r="3" fill="#c98a5c" stroke-width="1.8"/>
+                  <!-- 右边小的：灰蓝色，皱眉瞪眼嘟嘴 -->
+                  <path d="M67 108Q67 92 82 92Q97 92 97 108V150Q97 154 92 154H72Q67 154 67 150Z" fill="#9fb2cc" stroke-width="2.4"/>
+                  <path d="M66 86L77 90.5M84 90.5L96 85" stroke-width="2.2"/>
+                  <ellipse cx="76" cy="101" rx="7.5" ry="9.5" fill="#fffdf8" stroke-width="2.1"/>
+                  <ellipse cx="90" cy="100" rx="7.5" ry="9.5" fill="#fffdf8" stroke-width="2.1"/>
+                  <circle cx="79" cy="103" r="2.6" fill="#241e16" stroke="none"/>
+                  <circle cx="93" cy="102" r="2.6" fill="#241e16" stroke="none"/>
+                  <path d="M73 117Q83 112 93 117Q93 125 83 125Q73 125 73 117Z" fill="#4f6f95" stroke-width="2"/>
+                  <!-- 高个儿搂过去捂着右边小的耳朵 -->
+                  <path d="M133 107Q151 119 145 135Q139 145 110 132" stroke-width="10.6"/>
+                  <path d="M133 107Q151 119 145 135Q139 145 110 132" stroke="#f0b072" stroke-width="7.4"/>
+                  <circle cx="104" cy="130" r="6.6" fill="#f0b072" stroke-width="2.4"/>
+                  <!-- 发传单的人（黄色团子） -->
+                  <g transform="translate(262 153) scale(0.78) translate(0 -128)" stroke="#241e16" stroke-width="3.08" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="-15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+      <ellipse cx="15" cy="126.5" rx="11" ry="5.8" fill="#8d7360"/>
+      <path d="M-22 98L-21 117Q-21 123 -15 123L-10 123Q-5 123 -5 117L-5 98Z" fill="#f7c443"/>
+      <path d="M5 98L5 117Q5 123 10 123L15 123Q21 123 21 117L22 98Z" fill="#f7c443"/>
+      <path d="M0 0C15 0 24 14 24 34C24 50 31 62 34 80C37 96 32 104 22 107L-22 107C-32 104 -37 96 -34 80C-31 62 -24 50 -24 34C-24 14 -15 0 0 0Z" fill="#f7c443"/>
+      <ellipse cx="0" cy="79" rx="22" ry="25" fill="#f9e2a2" stroke="none"/>
+      <circle cx="-11" cy="27" r="9" fill="#fbfdf8" stroke-width="2.44"/>
+      <circle cx="13" cy="24" r="8.5" fill="#fbfdf8" stroke-width="2.44"/>
+      <circle cx="-8.5" cy="28" r="5.2" fill="#4aa35a" stroke="none"/>
+      <circle cx="15.5" cy="25" r="5" fill="#4aa35a" stroke="none"/>
+      <circle cx="-7.2" cy="28.6" r="2.5" fill="#141a13" stroke="none"/>
+      <circle cx="16.6" cy="25.6" r="2.4" fill="#141a13" stroke="none"/>
+      <circle cx="-9.6" cy="26.3" r="1.15" fill="#fff" stroke="none"/>
+      <circle cx="14.2" cy="23.3" r="1.1" fill="#fff" stroke="none"/>
+      <path d="M-8 42Q0 55 8 42Z" fill="#8c3c2e" stroke-width="2.44"/><path d="M-4.5 46.5Q0 50.5 4.5 46.5Z" fill="#e08d7a" stroke="none"/>
+    </g></g>
+                  <path d="M239.4 100.0Q226.0 86.0 224.0 64.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M239.4 100.0Q226.0 86.0 224.0 64.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="224" cy="64" r="5.2" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                  <path d="M284.6 100.0Q297.0 94.0 293.0 85.0" stroke="#241e16" stroke-width="10.4" stroke-linecap="round" fill="none"/><path d="M284.6 100.0Q297.0 94.0 293.0 85.0" stroke="#f7c443" stroke-width="6.2" stroke-linecap="round" fill="none"/><circle cx="293" cy="85" r="5.2" fill="#8d7360" stroke="#241e16" stroke-width="2.1"/>
+                  <g stroke="#241e16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- 手里的传单 --><!-- 手里的传单 -->
+                  <g transform="rotate(-10 208 61)">
+                    <rect x="196" y="46" width="24" height="30" rx="1" fill="#fdf7e9" stroke-width="1.9"/>
+                    <path d="M202 55h12M202 61h12M202 67h8" stroke-width="1.6"/>
+                  </g>
+                  <!-- 飘落的传单 -->
+                  <g transform="rotate(22 187 100)">
+                    <rect x="176" y="86" width="22" height="28" rx="1" fill="#fdf7e9" stroke-width="1.9"/>
+                    <path d="M181 95h12M181 101h12M181 107h7" stroke-width="1.6"/>
+                  </g>
+                  <g transform="rotate(-18 217 130)">
+                    <rect x="206" y="116" width="22" height="28" rx="1" fill="#fdf7e9" stroke-width="1.9"/>
+                    <path d="M211 125h12M211 131h12M211 137h7" stroke-width="1.6"/>
+                  </g>
+                  <!-- 另一只手里的传单 -->
+                  <g transform="rotate(10 300 86)">
+                    <rect x="291" y="78" width="18" height="24" rx="1" fill="#f4e8d1" stroke-width="1.9"/>
+                    <rect x="294" y="74" width="18" height="24" rx="1" fill="#fdf7e9" stroke-width="1.9"/>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <span class="flip-hint"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 8a4.8 4.8 0 1 1-1.5-3.5"/><path d="M12.9 2v3.1h-3.1"/></svg>点击翻牌</span>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-back-top"><div class="tag">服务无人看</div><span class="flip-backhint">点击翻回</span></div>
+            <h3>今日逊克<img class="case-logo" src="../assets/avatars/av03.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></h3>
+            <p>黑龙江黑河。本地指向 72%，服务类内容占 32%，指数 63.8；篇均阅读 664，全样本垫底。"早安逊克"一天一张图，构成了日更，却也让人看了沉默。</p>
+            <div class="kv"><div>指数<b>63.8</b></div><div>篇均阅读<b>664</b></div><div>日均<b>5.4 条</b></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="method" class="reveal">方法、口径与局限</h2>
+
+    <table class="reveal">
+      <tr><th>项目</th><th>说明</th></tr>
+      <tr><td>样本</td><td>38 个县级融媒体微信公众号，按区域（东/中/西/东北）与活跃度分层抽取，覆盖 19 个省份；含 1 个镇级账号（东莞厚街）。</td></tr>
+      <tr><td>时间</td><td>各账号取最近约 120 篇推文，实际覆盖 2026-02-15 至 2026-12-02，窗口长度 7—290 天不等。</td></tr>
+      <tr><td>总量</td><td>4,668 篇；其中 26 个账号可获取全文，共 3,185 篇，用于内容类型与正文分析。</td></tr>
+      <tr><td>发布强度</td><td>推文总数 ÷ 有更新的天数，用于消除窗口长短差异，不等同于"日均推送次数"。</td></tr>
+      <tr><td>内容类型</td><td>标题关键词规则判定，无法归类时用正文前 600 字辅助；共 13 类，人工抽检修正。</td></tr>
+      <tr><td>阅读数</td><td>采集时点的页面快照，会随时间增长；未出现 10 万+ 样本，最大值为 76,900。</td></tr>
+      <tr><td>缺失</td><td>厚街发布的"在看/分享"、看巴南的部分互动字段在源数据中为空，分析互动率时已排除，不作 0 处理。</td></tr>
+    </table>
+
+    <div class="quote reveal">
+      局限：38 个号并不是随机样本，阅读量是通过快照所得，本地指向也只是标题层面的代理指标。<br>
+      但方向上，数据给出的信号是一致的：<b>发布量可以制造活跃表像，但吸引不了注意力。</b>
+      <small>若需复现：全部原始数据、字段定义与清洗脚本随作品提交。</small>
+    </div>
+
+    <p class="reveal">回到最初的问题：发得多，是不是就有人看？</p>
+
+    <p class="reveal">数据给出否定的答案。<span class="num">26.6%</span> 的推文来自"高发低效"的 10 个号，它们只拿到 <span class="hl-red">10.6%</span> 的阅读；<span class="num">11.3%</span> 的次条只换来 <span class="hl-red">2.1%</span> 的阅读；<span class="num">11.8%</span> 的标题在重复，<span class="num">6.6%</span> 的推文敢声明原创。</p>
+
+    <p class="reveal">"活跃"有两种表现形式：一种体现在日历上，可以靠排期、转发；另一种是映射到读者心里的活跃，只能靠增强群众联系程度实现。县级融媒体真正稀缺的，从来不是产能，而是<span class="hl">因地制宜、走好走实网上群众路线的能力</span>。</p>
+
+    <p class="reveal">否则，日更三千条，也只是在一个没有回声的房间里自言自语。</p>
+  </div>
+</main>
+
+<a class="next" href="../index.html">回到开头　——　"发得多，是否等于有人看？"<span>（点击返回封面）</span></a>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <h4>数据来源</h4>
+      38 个县级融媒体微信公众号公开推文，采集于 2026 年 11 月 30 日—12 月 2 日，共 4,668 条。<br>
+      字段：发布日期、标题、作者、摘要、序号、阅读/点赞/在看/评论/分享/赞赏、原创标记、发布地区、正文。
+    </div>
+    <div>
+      <h4>制作</h4>
+      媒体数据挖掘与分析 · 小组作业<br>
+      指导老师：向安玲<br>
+      网站搭建：王钧毅<br>
+      文稿撰写：王钧毅<br>
+      排版：王钧毅<br>
+      可视化呈现：王钧毅<br>
+      分析工具：Python（openpyxl）<br>
+      可视化：ECharts 5
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/echarts.min.js"></script>
+<script src="../assets/js/data.js?v=20261215"></script>
+<script src="../assets/js/badges.js?v=20261218"></script>
+<script src="../assets/js/china.js"></script>
+<script src="../assets/js/common.js?v=20261221"></script>
+<script src="../assets/js/chartfx.js?v=20261229"></script>
+<script>
+const D=window.DATA, A=D.accounts, charts=[];
+const IDX=A.slice().sort((a,b)=>b.index-a.index);
+
+// 四种活法：翻牌
+window.flipCase=function(el){
+  const on=el.classList.toggle('is-flipped');
+  el.setAttribute('aria-pressed', on?'true':'false');
+};
+document.querySelectorAll('.flip').forEach(function(el){
+  el.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();flipCase(el);}
+  });
+});
+
+// 排名：指数前 12 + 后 6（横向立体条：从 0 生长 / 数值滚动 / 悬停只看这一行）
+(function(){
+  const el=document.getElementById('rank');
+  if(!el) return;
+  const top=IDX.slice(0,12), bot=IDX.slice(-6);
+  const cls=a=>a.index>55?'fx-deep':(a.index>35?'fx-gold':'fx-sand');
+  const row=a=>({
+    label:a.name, value:a.index, cls:cls(a),
+    html:'<span class="fx-rk-idx">指数 <b>'+a.index+'</b></span>　<span class="fx-rk-read">阅读 '+fmt(a.mean)+'</span>'
+  });
+  const rows=top.map(row);
+  rows.push({raw:'<div class="fx-rank-break"><i></i><span>中间 20 个账号省略</span><i></i></div>', value:0, label:'…'});
+  bot.forEach(a=>rows.push(row(a)));
+  const at=i=>i<12?top[i]:(i>12?bot[i-13]:null);
+  FX.hbars(el, {
+    cls:'fx-rank',
+    aria:'本地信息服务指数排名前 12 与后 6 的账号，横向条形图',
+    rows:rows, max:80, gap:30,
+    tip:i=>{
+      const a=at(i); if(!a) return '';
+      return '<b>'+a.name+'</b><br>指数 '+a.index+'<br>本地指向 '+a.localShare+'% · 服务 '+a.svcShare+'%<br>原创声明 '+a.orig+'%<br>篇均阅读 '+fmtFull(a.mean);
+    }
+  });
+})();
+
+// 散点：本地信息服务指数 × 篇均阅读（气泡逐球弹出 / 悬停只看这一球）
+(function(){
+  const host=document.getElementById('scatter');
+  if(!host) return;
+  const LABEL=['东胜发布','桐乡发布','云潮新闻','今日逊克','最红安','厚街发布','大潮网','寿光融媒'];
+  const XMAX=80, YMAX=30000;
+  const pts=A.map(a=>{
+    const hi=a.index<30;
+    return {
+      x:a.index, y:a.mean, name:a.name,
+      r:6, fill:hi?'url(#fxsRed)':'url(#fxsAmb)', stroke:'#fff', sw:1.2,
+      aria:a.name+'，服务指数 '+a.index+'，篇均阅读 '+fmtFull(a.mean),
+      html:'<b>'+a.name+'</b><br>服务指数 '+a.index+'<br>篇均阅读 '+fmtFull(a.mean)
+    };
+  });
+  FX.bubble(host, {
+    aria:'38 个账号的本地信息服务指数与篇均阅读散点图',
+    xmax:XMAX, ymax:YMAX,
+    xticks:[0,20,40,60,80], yticks:[0,10000,20000,30000],
+    xfmt:v=>v, yfmt:v=>v===0?'0':(v/1000)+'k',
+    xname:'本地信息服务指数', yname:'篇均阅读',
+    pl:64, pr:30, pt:40, pb:52, plN:44, prN:16, ptN:32, pbN:48,
+    points:pts, labels:LABEL, stagger:16,
+    layers:function(){
+      return '<defs>'+
+        '<radialGradient id="fxsAmb" cx="35%" cy="30%" r="78%"><stop offset="0%" stop-color="#ffd27a"/><stop offset="52%" stop-color="#f7a605"/><stop offset="100%" stop-color="#d68206"/></radialGradient>'+
+        '<radialGradient id="fxsRed" cx="35%" cy="30%" r="78%"><stop offset="0%" stop-color="#ef7b62"/><stop offset="52%" stop-color="#c8412f"/><stop offset="100%" stop-color="#9c2a1c"/></radialGradient>'+
+        '</defs>';
+    }
+  });
+})();
+
+// 地图：完整底图 + 点击省份推进放大 + 侧栏信息卡
+(function(){
+  const CNT=window.CHINA_GEO;
+  echarts.registerMap('china', CNT);
+  const MAIN=JSON.parse(JSON.stringify(CNT));
+  MAIN.features=MAIN.features.filter(f=>String(f.properties.adcode)!=='100000_JD');
+  echarts.registerMap('chinaMain', MAIN);
+
+  // 省级行政区元数据：全称 → 简称、主体（最大面）经纬范围
+  const shortOf=function(n){return n.replace(/(维吾尔|壮族|回族)?自治区$|特别行政区$|省$|市$/,'');};
+  const PROV={};
+  MAIN.features.forEach(function(f){
+    const nm=f.properties&&f.properties.name;
+    if(!nm)return;
+    const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+    let best=null,bestArea=0;
+    polys.forEach(function(poly){
+      const r=poly[0],a=[1e9,-1e9,1e9,-1e9];
+      for(let i=0;i<r.length;i++){const c=r[i];if(c[0]<a[0])a[0]=c[0];if(c[0]>a[1])a[1]=c[0];if(c[1]<a[2])a[2]=c[1];if(c[1]>a[3])a[3]=c[1];}
+      const area=(a[1]-a[0])*(a[3]-a[2]);
+      if(area>bestArea){bestArea=area;best=a;}
+    });
+    if(!best)return;
+    PROV[nm]={full:nm,short:shortOf(nm),bbox:best,center:[(best[0]+best[1])/2,(best[2]+best[3])/2]};
+  });
+
+  const byShort={};
+  D.provinces.forEach(function(p){byShort[p.name]=p;});
+  const ALL_MEAN=Math.round(A.reduce(function(s,a){return s+a.mean*a.n;},0)/A.reduce(function(s,a){return s+a.n;},0));
+  const data=Object.keys(PROV).map(function(full){
+    const m=PROV[full],d=byShort[m.short];
+    return d ? {name:full,value:d.mean,prov:m.short,acc:d.accounts,n:d.n,rate:d.rate,mean:d.mean}
+             : {name:full,value:'-',prov:'',acc:0,n:0};
+  });
+
+  const c=echarts.init(document.getElementById('map'));
+  const NARROW=document.getElementById('map').clientWidth<560;
+  c.setOption(Object.assign(baseOpt(),{
+    animationDurationUpdate:0,
+    visualMap:{min:500,max:14000,left:10,bottom:8,calculable:false,orient:'vertical',
+      itemWidth:11,itemHeight:96,itemGap:8,
+      inRange:{color:['#f6f1e6','#ecd6a8','#f8a602','#c86b12']},
+      textStyle:{fontSize:11,color:C.muted},text:['篇均阅读高','低']},
+    series:[{
+      type:'map',id:'prov-map',map:'chinaMain',roam:false,selectedMode:'single',
+      layoutCenter:['50%','50%'],layoutSize:NARROW?'100%':'96%',
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#cbc3b2',borderWidth:.9},
+      label:{show:true,fontSize:NARROW?8.5:10,color:'#4f483d',textBorderColor:'rgba(253,247,233,.9)',textBorderWidth:2.4,
+        formatter:function(p){const m=PROV[p.name];return m&&byShort[m.short]?m.short:'';}},
+      labelLayout:{hideOverlap:NARROW},
+      emphasis:{label:{show:true,fontSize:11,color:'#17171a',fontWeight:'bold'},itemStyle:{areaColor:'#f8d48a'}},
+      select:{itemStyle:{borderColor:'#7f1d12',borderWidth:2.4},label:{color:'#241e16',fontWeight:700}},
+      data:data
+    }],
+    tooltip:Object.assign(baseOpt().tooltip,{confine:true,formatter:function(p){
+      if(!p.data||!p.data.acc)return '<b>'+p.name+'</b><br><span style="opacity:.6">本次样本无覆盖 · 点击查看</span>';
+      return '<b>'+p.name+'</b><br>账号 '+p.data.acc+' 个 · '+p.data.n+' 篇<br>篇均阅读 '+fmtFull(p.data.value)+'<br>日均发文 '+p.data.rate+' 条';
+    }})
+  }));
+  charts.push(c);
+
+  // 南海诸岛插图（完整显示南海诸岛与九段线，北起台湾海峡、南至曾母暗沙）
+  const ins=echarts.init(document.getElementById('inset'));
+  ins.setOption({
+    animation:false,
+    geo:{map:'china',silent:true,center:[114.2,14.7],zoom:2.95,
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
+      label:{show:false},emphasis:{disabled:true}},
+    series:[{type:'map',map:'china',silent:true,center:[114.2,14.7],zoom:2.95,
+      itemStyle:{areaColor:'#f7f3e9',borderColor:'#8d8577',borderWidth:.9},
+      data:[],emphasis:{disabled:true}}]
+  });
+  charts.push(ins);
+
+  // ---- 交互：点击省份 → 镜头推近 + 侧栏卡片 ----
+  const box=document.getElementById('mapBox');
+  const card=document.getElementById('mapCard');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ZMAX=4.4, FILL=0.74, ZOOM_MS=780, BACK_MS=700;
+  const num=function(n){return Number(n).toLocaleString('en-US');};
+  const esc=function(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});};
+
+  // ---- 省份卡片背景：与首页同款的 logo 球重力下落 + 连续弹跳（该省几个号就落几个球）----
+  const fxEl=document.getElementById('mcFx'), cardIn=document.getElementById('mcIn');
+  const AVATAR={};
+  (window.BADGES||[]).forEach(function(b){AVATAR[b.n]='../'+b.s;});
+  let fxBodies=[], fxRaf=0, fxLast=0, fxClock=0, fxAcc=0, fxW=0, fxH=0, fxSize=52, fxFloor=0;
+  let fxVisible=true, fxDead=false, fxIo=null, fxDustN=0;
+  const FX_G=1950, FX_E=0.67, FX_WALL_E=0.72, FX_MIN_BOUNCE=46, FX_MAX_BOUNCE=12;
+
+  function fxStop(){
+    fxDead=true;
+    if(fxRaf){cancelAnimationFrame(fxRaf);fxRaf=0;}
+    if(fxIo){fxIo.disconnect();fxIo=null;}
+    fxBodies=[]; fxEl.innerHTML=''; fxEl.classList.remove('is-rest');
+  }
+
+  function fxPlace(b){
+    const half=b.size/2, sq=b.squash||0;
+    const sx=1+0.24*sq, sy=1-0.28*sq;
+    b.el.style.transform='translate3d('+(b.x-half).toFixed(1)+'px,'+(b.y-half+half*(1-sy)).toFixed(1)+'px,0) rotate('+b.rot.toFixed(1)+'deg) scale('+sx.toFixed(3)+','+sy.toFixed(3)+')';
+  }
+
+  function fxDust(x,sp){
+    if(fxDustN>=24||sp<170)return;
+    fxDustN++;
+    const d=document.createElement('i');
+    d.className='mfx-dust';
+    d.style.left=x.toFixed(1)+'px'; d.style.top=fxFloor.toFixed(1)+'px';
+    fxEl.appendChild(d);
+    if(d.animate){
+      const an=d.animate([
+        {transform:'translate(-50%,-50%) scale(.34)',opacity:.62},
+        {transform:'translate(-50%,-50%) scale(1.9)',opacity:0}
+      ],{duration:460,easing:'cubic-bezier(.2,.7,.3,1)'});
+      an.onfinish=function(){if(d.parentNode)d.parentNode.removeChild(d);};
+    }else{
+      setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},460);
+    }
+  }
+
+  function fxPhys(T,h){
+    let i,b;
+    for(i=0;i<fxBodies.length;i++){
+      b=fxBodies[i];
+      if(T<b.startAt||b.asleep)continue;
+      b.vy+=FX_G*h;
+      b.vx-=b.vx*0.14*h;
+      b.x+=b.vx*h; b.y+=b.vy*h; b.rot+=b.vr*h;
+      const lo=b.r+2, hi=fxW-b.r-2;
+      if(b.x<lo){b.x=lo;if(b.vx<0){b.vx=-b.vx*FX_WALL_E;b.vr*=.86;}}
+      else if(b.x>hi){b.x=hi;if(b.vx>0){b.vx=-b.vx*FX_WALL_E;b.vr*=.86;}}
+      if(b.y+b.r>fxFloor){
+        b.y=fxFloor-b.r;
+        if(b.vy>0){
+          const sp=b.vy;
+          if(sp>FX_MIN_BOUNCE&&b.bounces<FX_MAX_BOUNCE){
+            b.vy=-sp*FX_E;
+            b.bounces++;
+            b.squash=1;
+            b.vr+=(b.vx>=0?1:-1)*Math.min(900,sp*0.22);
+            fxDust(b.x,sp);
+          }else b.vy=0;
+          b.vx*=0.88; b.vr*=0.9;
+        }
+      }
+      if(b.squash>0)b.squash=Math.max(0,b.squash-h*4.6);
+    }
+    // 球与球互撞：静止的球也会被撞醒，四散弹开
+    for(let k=0;k<2;k++){
+      for(i=0;i<fxBodies.length;i++){
+        const a=fxBodies[i]; if(T<a.startAt)continue;
+        for(let j=i+1;j<fxBodies.length;j++){
+          const q=fxBodies[j]; if(T<q.startAt)continue;
+          if(a.asleep&&q.asleep)continue;
+          const dx=q.x-a.x, dy=q.y-a.y, minD=a.r+q.r;
+          if(dx>minD||dx<-minD||dy>minD||dy<-minD)continue;
+          const d2=dx*dx+dy*dy; if(d2>=minD*minD)continue;
+          const d=Math.sqrt(d2)||.01;
+          let nx=dx/d, ny=dy/d;
+          if(d<0.5){nx=0;ny=-1;}
+          const ov=minD-d;
+          const corr=Math.max(0,ov-0.4)*0.5;
+          if(corr>0){a.x-=nx*corr;a.y-=ny*corr;q.x+=nx*corr;q.y+=ny*corr;}
+          const rvn=(q.vx-a.vx)*nx+(q.vy-a.vy)*ny;
+          if(rvn<0){
+            const jn=-(1+0.56)*rvn/2;
+            a.vx-=jn*nx;a.vy-=jn*ny;q.vx+=jn*nx;q.vy+=jn*ny;
+            if(Math.abs(jn)>26){a.asleep=false;q.asleep=false;a.still=0;q.still=0;a.squash=Math.max(a.squash,.5);q.squash=Math.max(q.squash,.5);}
+          }else if(ov>2.5){a.asleep=false;q.asleep=false;a.still=0;q.still=0;}
+        }
+      }
+      for(i=0;i<fxBodies.length;i++){
+        b=fxBodies[i];
+        if(b.x<b.r+2)b.x=b.r+2;else if(b.x>fxW-b.r-2)b.x=fxW-b.r-2;
+        if(b.y>fxFloor-b.r)b.y=fxFloor-b.r;
+      }
+    }
+    // 静止判定：停稳后不再耗电
+    for(i=0;i<fxBodies.length;i++){
+      b=fxBodies[i];
+      if(T<b.startAt||b.asleep)continue;
+      const onFloor=b.y+b.r>=fxFloor-0.8;
+      const calm=onFloor&&Math.abs(b.vx)<14&&Math.abs(b.vy)<30;
+      b.still=calm?b.still+h:0;
+      if(b.still>0.34){
+        b.asleep=true;b.vx=b.vy=b.vr=0;b.squash=0;
+        b.x=Math.max(b.r+2,Math.min(fxW-b.r-2,b.x));b.y=fxFloor-b.r;
+        fxPlace(b);
+      }
+    }
+  }
+
+  function fxFrame(ts){
+    if(fxDead){fxRaf=0;return;}
+    fxRaf=requestAnimationFrame(fxFrame);
+    if(!fxVisible){fxLast=0;return;}
+    if(!fxLast){fxLast=ts;return;}
+    const dt=Math.min(0.05,Math.max(0,(ts-fxLast)/1000));
+    fxLast=ts; if(dt<=0)return;
+    fxClock+=dt; fxAcc+=dt;
+    const h=1/120; let guard=0;
+    while(fxAcc>=h&&guard<6){fxPhys(fxClock,h);fxAcc-=h;guard++;}
+    if(guard>=6)fxAcc=0;
+    let awake=false, pending=false;
+    for(let i=0;i<fxBodies.length;i++){
+      const b=fxBodies[i];
+      if(fxClock<b.startAt){pending=true;continue;}
+      if(b.asleep)continue;
+      awake=true; fxPlace(b);
+    }
+    if(!awake&&!pending&&fxClock>0.25){
+      fxEl.classList.add('is-rest');
+      if(fxRaf)cancelAnimationFrame(fxRaf);
+      fxRaf=0;
+    }
+  }
+
+  function fxPlay(accs){
+    fxStop();
+    fxDead=false;
+    if(!accs||!accs.length)return;
+    fxW=card.clientWidth; fxH=card.clientHeight;
+    if(!fxW||!fxH)return;
+    fxDustN=0; fxEl.classList.remove('is-rest');
+    const n=accs.length;
+    fxSize=Math.round(Math.max(36,Math.min(56,fxW*0.205,(fxW-20)/n*0.94)));
+    const r=fxSize*0.485;
+    fxFloor=fxH-7;
+    const pad=r+3, usable=Math.max(1,fxW-pad*2);
+    const rnd=function(a,b){return a+Math.random()*(b-a);};
+    const delays=[];for(let i=0;i<n;i++)delays.push(i);
+    for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=delays[i];delays[i]=delays[j];delays[j]=t;}
+    fxBodies=accs.map(function(a,i){
+      const el=document.createElement('span'); el.className='mfx-ball';
+      el.style.setProperty('--bs',fxSize+'px');
+      const img=document.createElement('img');
+      img.src=AVATAR[a.name]||'../assets/avatars/av01.jpg';
+      img.alt=''; img.draggable=false;
+      el.appendChild(img); fxEl.appendChild(el);
+      const slot=n===1?0.5:(0.5+(i+0.5-n/2)/n*0.86);
+      let x=fxW*slot+rnd(-Math.min(12,usable*.07),Math.min(12,usable*.07));
+      x=Math.max(pad,Math.min(fxW-pad,x));
+      const lane=delays[i]%3;
+      return {el:el,name:a.name,x:x,y:-fxSize*(1.2+lane*0.85)-rnd(0,fxSize*.35),
+        vx:rnd(-34,34),vy:rnd(50,130),rot:rnd(-26,26),vr:rnd(-180,180),
+        r:r,size:fxSize,squash:0,bounces:0,still:0,asleep:false,
+        startAt:0.16+delays[i]*0.17+rnd(0,.07)};
+    });
+    if(reduce){
+      const step=Math.min(fxSize*0.94,Math.max(1,(fxW-10)/Math.max(1,n)));
+      fxBodies.forEach(function(b,i){
+        b.x=Math.max(b.r+2,Math.min(fxW-b.r-2,fxW/2+(i-(n-1)/2)*step));
+        b.y=fxFloor-b.r; b.rot=0; b.asleep=true; fxPlace(b);
+      });
+      fxEl.classList.add('is-rest');
+      return;
+    }
+    fxClock=0;fxAcc=0;fxLast=0;fxVisible=true;
+    for(let i=0;i<fxBodies.length;i++)fxPlace(fxBodies[i]);
+    if('IntersectionObserver' in window){
+      fxIo=new IntersectionObserver(function(es){fxVisible=es[0].isIntersecting;fxLast=0;},{threshold:.12});
+      fxIo.observe(card);
+    }
+    fxRaf=requestAnimationFrame(fxFrame);
+  }
+
+  let HOME=null, PIX=null, view=null, selected=null, raf=0, rz=0;
+
+  function coord(){return c.getModel().getSeriesByIndex(0).coordinateSystem;}
+
+  function initHome(){
+    if(HOME) return;
+    const g=coord(), el=document.getElementById('map'), cw=el.clientWidth, ch=el.clientHeight;
+    HOME={center:g.getCenter().slice(0,2),zoom:g.getZoom()};
+    view={center:HOME.center.slice(),zoom:HOME.zoom};
+    PIX={};
+    Object.keys(PROV).forEach(function(full){
+      const b=PROV[full].bbox;
+      const p1=g.dataToPoint([b[0],b[3]]), p2=g.dataToPoint([b[1],b[2]]);
+      PIX[full]={w:Math.abs(p2[0]-p1[0])/cw,h:Math.abs(p2[1]-p1[1])/ch};
+    });
+  }
+
+  function targetView(full){
+    initHome();
+    const el=document.getElementById('map'), W=el.clientWidth, H=el.clientHeight, p=PIX[full];
+    const narrow=W<560;
+    const availW=Math.max(100,W-(narrow?96:148)), availH=Math.max(100,H-(narrow?60:84));
+    const fill=narrow?0.56:FILL;
+    let z=Math.min(availW*fill/(p.w*W), availH*fill/(p.h*H));
+    z=Math.max(1,Math.min(ZMAX,z));
+    return {center:PROV[full].center.slice(),zoom:HOME.zoom*z};
+  }
+
+  function applyView(v){
+    const z=v.zoom||1, w=Math.sqrt(z);
+    c.setOption({series:[{
+      id:'prov-map',center:v.center,zoom:z,
+      itemStyle:{borderWidth:.9/w},
+      select:{itemStyle:{borderColor:'#7f1d12',borderWidth:2.4/w}}
+    }]},{silent:true,lazyUpdate:false});
+  }
+
+  // 与 visualMap 同一色带：选中的省份保持其阅读量本色，只用朱红描边强调
+  function toneColor(mean){
+    const stops=[[246,241,230],[236,214,168],[248,166,2],[200,107,18]];
+    const t=Math.max(0,Math.min(1,(mean-500)/(14000-500)))*(stops.length-1);
+    const i=Math.min(stops.length-2,Math.floor(t)), f=t-i, a=stops[i], b=stops[i+1];
+    return 'rgb('+a.map(function(q,k){return Math.round(q+(b[k]-q)*f);}).join(',')+')';
+  }
+
+  function goTo(target,dur,done){
+    cancelAnimationFrame(raf);
+    if(reduce||dur<=0){
+      view={center:target.center.slice(),zoom:target.zoom};
+      applyView(view);
+      if(done) done();
+      return;
+    }
+    const from={center:view.center.slice(),zoom:view.zoom};
+    const t0=performance.now();
+    const ease=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+    function step(now){
+      const t=Math.min(1,(now-t0)/dur), k=ease(t);
+      view={
+        center:[from.center[0]+(target.center[0]-from.center[0])*k, from.center[1]+(target.center[1]-from.center[1])*k],
+        zoom:from.zoom+(target.zoom-from.zoom)*k
+      };
+      applyView(view);
+      if(t<1) raf=requestAnimationFrame(step);
+      else{c.dispatchAction({type:'hideTip'});if(done) done();}
+    }
+    raf=requestAnimationFrame(step);
+  }
+
+  function paintEmpty(){
+    fxStop();
+    card.classList.add('is-empty');
+    cardIn.innerHTML='<div class="mc-empty">'+
+      '<span class="mc-kicker">省份样本</span>'+
+      '<div class="mc-empty-icon" aria-hidden="true"></div>'+
+      '<p><b>点击地图上任一省份</b><br>镜头会推近到该省，这里显示它的样本账号、推文量与篇均阅读。</p>'+
+      '<div class="mc-scale"><span>篇均阅读低</span><i></i><span>高</span></div>'+
+      '<small>38 个账号 · 19 个省份 · 4,668 篇推文</small>'+
+      '</div>';
+  }
+
+  function paintCard(full){
+    const m=PROV[full], d=byShort[m.short];
+    fxStop();
+    card.classList.remove('is-empty');
+    const top='<div class="mc-top"><span class="mc-kicker">'+esc(m.short)+' · '+esc(full)+'</span><button class="mc-back" type="button" data-back>← 返回全国</button></div>';
+    if(!d){
+      cardIn.innerHTML=top+'<div class="mc-body">'+
+        '<h3 class="mc-name">'+esc(m.short)+'<span>'+esc(full)+'</span></h3>'+
+        '<p class="mc-none"><b>本次样本暂无覆盖</b><br>38 个样本账号分布在 19 个省份。点击已着色的省份，查看它的账号构成与篇均阅读。</p>'+
+        '<div class="mc-foot">未着色的省份仅作地理参照。</div>'+
+        '</div>';
+      return;
+    }
+    const accs=A.filter(function(a){return a.prov===m.short;}).sort(function(a,b){return b.mean-a.mean;});
+    const diff=ALL_MEAN?((d.mean/ALL_MEAN-1)*100):0;
+    const cmp=diff>=0?'高于全样本均值 '+Math.round(diff)+'%':'低于全样本均值 '+Math.round(-diff)+'%';
+    const rows=accs.map(function(a){
+      return '<li><b>'+esc(a.name)+'</b><i>'+a.n+' 篇</i><span>'+num(a.mean)+'</span></li>';
+    }).join('');
+    cardIn.innerHTML=top+'<div class="mc-body">'+
+      '<h3 class="mc-name">'+esc(m.short)+'<span>'+esc(full)+'</span></h3>'+
+      '<div class="mc-lead"><b>'+num(d.mean)+'</b><span>篇均阅读</span><em>'+cmp+'</em></div>'+
+      '<div class="mc-stats">'+
+        '<div><b>'+d.accounts+'</b><span>样本账号</span></div>'+
+        '<div><b>'+num(d.n)+'</b><span>样本推文</span></div>'+
+        '<div><b>'+d.rate+'</b><span>日均发文（条）</span></div>'+
+      '</div>'+
+      '<div class="mc-list"><h4>省内账号 <i>按篇均阅读</i></h4><ul>'+rows+'</ul></div>'+
+      '<div class="mc-foot">每省仅 1—5 个账号，只作地理参照，不据此推断省际差异。</div>'+
+      '</div>';
+    fxPlay(accs);
+  }
+
+  function resetMap(done){
+    if(!selected){if(done)done();return;}
+    const nm=selected;
+    selected=null;
+    c.dispatchAction({type:'unselect',seriesIndex:0,name:nm});
+    c.setOption({visualMap:{show:true}},{silent:true});
+    box.classList.remove('is-zoomed');
+    paintEmpty();
+    goTo(HOME||{center:view.center.slice(),zoom:view.zoom},BACK_MS,done);
+  }
+
+  function selectProv(full){
+    if(!PROV[full])return;
+    const sm=c.getModel()&&c.getModel().getSeriesByIndex(0);
+    if(!sm||!sm.coordinateSystem)return;
+    if(selected===full){resetMap();return;}
+    if(!HOME)initHome();
+    if(selected)c.dispatchAction({type:'unselect',seriesIndex:0,name:selected});
+    selected=full;
+    const d=byShort[PROV[full].short];
+    c.setOption({series:[{id:'prov-map',select:{itemStyle:{areaColor:d?toneColor(d.mean):'#f7f3e9'}}}]},{silent:true});
+    c.dispatchAction({type:'select',seriesIndex:0,name:full});
+    c.setOption({visualMap:{show:false}},{silent:true});
+    c.dispatchAction({type:'hideTip'});
+    box.classList.add('is-zoomed');
+    paintCard(full);
+    goTo(targetView(full),ZOOM_MS);
+  }
+
+  c.on('click',function(p){
+    if(p&&p.name&&PROV[p.name])selectProv(p.name);
+  });
+
+  card.addEventListener('click',function(e){
+    const b=e.target&&e.target.closest?e.target.closest('[data-back]'):null;
+    if(b)resetMap();
+  });
+
+  document.addEventListener('keydown',function(e){
+    if((e.key==='Escape'||e.key==='Esc')&&selected)resetMap();
+  });
+
+  addEventListener('resize',function(){
+    clearTimeout(rz);
+    rz=setTimeout(function(){
+      if(selected)resetMap(function(){HOME=null;PIX=null;});
+      else{HOME=null;PIX=null;}
+    },180);
+  });
+
+  paintEmpty();
+})();
+// 省份 → 账号：矩形树图 ⇄ 旭日图（面积=篇数，颜色=篇均阅读）
+(function(){
+  const el=document.getElementById('tree');
+  if(!el) return;
+  const narrow=el.clientWidth<700;
+  const byProv={};
+  A.forEach(a=>{(byProv[a.prov]=byProv[a.prov]||[]).push(a);});
+  const MN=Math.min.apply(null,A.map(a=>a.mean)), MX=Math.max.apply(null,A.map(a=>a.mean));
+  const STOPS=[[244,237,224],[236,214,168],[240,185,92],[224,142,42],[200,107,18],[158,76,12]];
+  const tone=function(v){
+    const t=(Math.log(v)-Math.log(MN))/(Math.log(MX)-Math.log(MN));
+    const x=t*(STOPS.length-1), i=Math.min(STOPS.length-2,Math.floor(x)), f=x-i;
+    const c=STOPS[i].map(function(q,k){return Math.round(q+(STOPS[i+1][k]-q)*f);});
+    return {c:'rgb('+c.join(',')+')', light:t<0.58, rgb:c};
+  };
+  // 外层（省）用浅底色，保证省名可读；内层（账号）用满色的深浅表示篇均
+  const pale=function(rgb){
+    const w=0.62, p=[253,252,250];
+    return 'rgb('+rgb.map(function(q,k){return Math.round(q+(p[k]-q)*w);}).join(',')+')';
+  };
+  const data=Object.keys(byProv).map(function(p){
+    const list=byProv[p].slice().sort(function(x,y){return y.n-x.n;});
+    const n=list.reduce(function(s,a){return s+a.n;},0);
+    const mean=Math.round(list.reduce(function(s,a){return s+a.mean*a.n;},0)/n);
+    const pc=tone(mean);
+    return {name:p,value:n,mean:mean,accs:list.length,itemStyle:{color:pale(pc.rgb)},
+      children:list.map(function(a){
+        const ac=tone(a.mean);
+        const lu=0.299*ac.rgb[0]+0.587*ac.rgb[1]+0.114*ac.rgb[2];
+        return {name:a.name,value:a.n,mean:a.mean,rate:a.rate,prov:p,
+          itemStyle:{color:ac.c},label:{color:lu>142?'#3a3024':'#fffdf9'}};
+      })};
+  }).sort(function(x,y){return y.value-x.value;});
+  const total=data.reduce(function(s,d){return s+d.value;},0);
+  // 旭日图内圈只给够宽的省留标签，避免小扇区文字挤成一团
+  data.forEach(function(d){ d.label={show:d.value/total>0.055,rotate:0}; });
+  const tip=function(p){
+    const d=p.data||{};
+    if(d.children){
+      return '<b>'+d.name+'</b><br>'+d.accs+' 个账号 · '+fmtFull(d.value)+' 篇（'+(d.value/total*100).toFixed(1)+'%）<br>篇均阅读 '+fmtFull(d.mean);
+    }
+    return '<b>'+d.name+'</b><br>'+d.prov+' · '+fmtFull(d.value)+' 篇<br>篇均阅读 '+fmtFull(d.mean)+'<br>日均 '+d.rate+' 条';
+  };
+  const treeOpt={series:[{type:'treemap',id:'prov-tree',roam:false,nodeClick:undefined,
+    animationDurationUpdate:900,universalTransition:true,breadcrumb:{show:false},
+    left:2,top:2,right:2,bottom:2,
+    label:{show:true,fontSize:narrow?8.5:11,overflow:'truncate',
+      formatter:function(p){return (p.data||{}).name||'';}},
+    upperLabel:{show:true,height:narrow?15:21,fontSize:narrow?8.5:11.5,fontWeight:700,color:C.ink,
+      formatter:function(p){const d=p.data||{};if(!d.accs)return d.name||'';return narrow?d.name:(d.name+'　'+d.accs+' 个号');}},
+    itemStyle:{borderColor:'#f8efdc',borderWidth:2,gapWidth:2},
+    levels:[
+      {itemStyle:{borderWidth:0,gapWidth:4,borderColor:'#f8efdc'}},
+      {itemStyle:{borderWidth:1,borderColor:'rgba(250,242,226,.92)',gapWidth:1},
+       label:{fontSize:narrow?9:10.5}}
+    ],
+    data:data,tooltip:Object.assign(baseOpt().tooltip,{formatter:tip})}]};
+  const sunOpt={series:[{type:'sunburst',id:'prov-tree',radius:narrow?['24%','92%']:['20%','92%'],
+    center:['50%','51%'],sort:null,nodeClick:undefined,animationDurationUpdate:900,universalTransition:true,
+    itemStyle:{borderWidth:1.2,borderColor:'rgba(250,242,226,.9)'},
+    label:{show:false},
+    levels:[
+      {},
+      {r0:narrow?'24%':'20%',r:narrow?'52%':'50%',
+       label:{show:true,rotate:0,fontSize:narrow?9.5:11.5,color:C.ink},
+       itemStyle:{borderWidth:2}},
+      {r0:narrow?'52%':'50%',r:'92%',label:{show:false}}
+    ],
+    data:data,tooltip:Object.assign(baseOpt().tooltip,{formatter:tip})}]};
+  const c=echarts.init(el);
+  charts.push(c);
+  let cur=treeOpt;
+  c.setOption(cur);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let timer=null;
+  const tick=function(){cur=(cur===treeOpt)?sunOpt:treeOpt;c.setOption(cur);};
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting&&!timer){timer=setInterval(tick,4200);}
+      else if(!e.isIntersecting&&timer){clearInterval(timer);timer=null;}
+    });
+  },{threshold:.2}).observe(el);
+})();
+
+onResize(charts);
+</script>
+<script src="../assets/js/doodles.js?v=20261219"></script>
+</body>
+</html>
