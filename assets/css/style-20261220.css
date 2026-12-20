@@ -1757,18 +1757,6 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   .fx-hist .fx-vv{font-size:10px}
 }
 
-/* —— 图 7 分箱柱：头条 vs 次条 —— */
-.fx-box{--bw:20px;--gg:12px;--cb:38px}
-.fx-box .fx-vb-cat{font-size:11px;padding-top:7px}
-.fx-box .fx-vb-cat b{white-space:normal;overflow:visible;line-height:1.22}
-@media (max-width:640px){
-  .fx-box{--bw:12px;--gg:5px;--cb:46px}
-  .fx-box .fx-vb-cat{font-size:9px;padding-top:6px}
-  .fx-box .fx-vv{font-size:9px}
-  .fx-box .fx-vb-axis{width:28px;font-size:9px}
-  .fx-box .fx-lg{font-size:10.5px;gap:9px}
-}
-
 /* —— 图 10 排名：横向条 + 双列读数 —— */
 .fx-rank{--lw:74px;--vw:152px;--th:13px;--gap:0;--dur:.95s;justify-content:space-between;padding:12px 8px}
 .fx-rank .fx-hv{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.5}
@@ -1899,7 +1887,7 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   .fx-rose-leg:hover,.fx-rose-leg.on{transform:none}
 }
 
-/* —— 图 9 集中度曲线：描线 + 图例聚焦 —— */
+/* —— 图 8 集中度曲线：描线 + 图例聚焦 —— */
 .fx-lz{display:flex;flex-direction:column}
 .fx-lz-plot{position:relative;flex:1;min-height:0}
 .fx-lz-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -1926,7 +1914,7 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   .fx-lz-leg{padding:3px 6px;font-size:11.5px;gap:6px}
 }
 
-/* —— 图 8 三段分流：自绘桑基（带状连线渐显 / 节点自上长出 / 悬停只看相连流向） —— */
+/* —— 图 7 三段分流：自绘桑基（带状连线渐显 / 节点自上长出 / 悬停只看相连流向） —— */
 .fx-sk-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;user-select:none;-webkit-user-select:none}
 .fx-sk text{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif}
 .fx-sk-link{opacity:0;transition:opacity .42s cubic-bezier(.22,1,.36,1) var(--d,0ms),filter .22s ease}
@@ -1945,7 +1933,7 @@ div.fx-tip b{color:var(--ink);font-weight:800}
 .fx-sk.narrow .fx-sk-nm{font-size:10.5px}
 .fx-sk.narrow .fx-sk-v{font-size:9.5px}
 
-/* —— 图 9 集中度曲线补充：坐标刻度 / 命中区 —— */
+/* —— 图 8 集中度曲线补充：坐标刻度 / 命中区 —— */
 .fx-lz-tick{fill:var(--muted);font-size:11px}
 .fx-lz-axis{stroke:rgba(90,72,44,.3);stroke-width:1}
 .fx-lz-grid{stroke:rgba(90,72,44,.11);stroke-width:1}
