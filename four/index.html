@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"回声"｜谁在真正做本地服务</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=34">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=37">
 </head>
 <body>
 <div class="progress"><i></i></div>
@@ -958,7 +958,7 @@ document.querySelectorAll('.flip').forEach(function(el){
   const el=document.getElementById('tree');
   if(!el) return;
   const narrow=el.clientWidth<700;
-  const tight=el.clientWidth<860;
+  const tight=el.clientWidth<1000;
   const byProv={};
   A.forEach(a=>{(byProv[a.prov]=byProv[a.prov]||[]).push(a);});
   const MN=Math.min.apply(null,A.map(a=>a.mean)), MX=Math.max.apply(null,A.map(a=>a.mean));
@@ -1040,6 +1040,6 @@ document.querySelectorAll('.flip').forEach(function(el){
 
 onResize(charts);
 </script>
-<script src="../assets/js/doodles.js?v=20261219"></script>
+<script src="../assets/js/doodles.js?v=20261222"></script>
 </body>
 </html>

@@ -45,6 +45,23 @@
     var cw = window.innerWidth >= 821 ? Math.min(1160, window.innerWidth - 160) : Math.min(1160, window.innerWidth - 48);
     var gutter = (window.innerWidth - cw) / 2;
     if (gutter < 120) return;
+    // 图表栏已加宽为接近通栏（--figw）：若涂鸦落在某张图的矩形内就跳过，避免压到图表
+    // 用 offset 累加取元素未做 reveal 位移前的版面矩形（getBoundingClientRect 会带上 translate）
+    var vw = document.documentElement.clientWidth;
+    function docBox(el) {
+      var x = 0, y = 0, e = el;
+      while (e && e !== document.body && e !== document.documentElement) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+      return { top: y, bottom: y + el.offsetHeight, left: x, right: x + el.offsetWidth };
+    }
+    var figs = Array.prototype.map.call(main.querySelectorAll('figure'), docBox);
+    var mBox = docBox(main);
+    function hitsFigure(x, y, s) {
+      for (var k = 0; k < figs.length; k++) {
+        var f = figs[k];
+        if (x + s > f.left - 6 && x < f.right + 6 && y + s > f.top - 10 && y < f.bottom + 10) return true;
+      }
+      return false;
+    }
     var seed = 0;
     for (var i = 0; i < key.length; i++) seed += key.charCodeAt(i);
 
@@ -80,10 +97,14 @@
       d.style.setProperty('--dsat', dsat);
       d.style.setProperty('--dring', dring);
       d.style.setProperty('--dnm', (11 + Math.round((s - 54) / 16)) + 'px');
-      d.style.top = 'calc(' + top + '% + ' + (i * 6) + 'px)';
       var pos = Math.round(gutter * (0.10 + (i % 3) * 0.09));
-      if (slot[1] === 'l') d.style.left = Math.max(6, Math.min(pos, Math.round(gutter - s - 26))) + 'px';
-      else d.style.right = Math.min(Math.max(76, pos), Math.round(gutter - s - 42)) + 'px';
+      var lx, rx;
+      if (slot[1] === 'l') { lx = Math.max(6, Math.min(pos, Math.round(gutter - s - 26))); }
+      else { rx = Math.min(Math.max(76, pos), Math.round(gutter - s - 42)); lx = vw - rx - s; }
+      if (hitsFigure(mBox.left + lx, mBox.top + H * top / 100 + i * 6, s)) return;
+      d.style.top = 'calc(' + top + '% + ' + (i * 6) + 'px)';
+      if (slot[1] === 'l') d.style.left = lx + 'px';
+      else d.style.right = rx + 'px';
 
       d.innerHTML = '<div class="disc"><img alt="" loading="lazy" src="' + BASE + src + '"><span class="ring"></span></div>' +
         '<div class="nm">' + name + '</div>';
@@ -91,6 +112,20 @@
     });
 
     var els = [].slice.call(layer.children);
+    // 版面在加载后可能细微回流：稍后按最终位置复查，压到图表的涂鸦撤掉
+    function prune() {
+      var fb = Array.prototype.map.call(main.querySelectorAll('figure'), docBox);
+      els.forEach(function (e) {
+        if (!e.parentNode) return;
+        var b = docBox(e);
+        for (var k = 0; k < fb.length; k++) {
+          var f = fb[k];
+          if (b.right > f.left - 6 && b.left < f.right + 6 && b.bottom > f.top - 10 && b.top < f.bottom + 10) { e.parentNode.removeChild(e); break; }
+        }
+      });
+    }
+    setTimeout(prune, 900);
+    setTimeout(prune, 2200);
     if (reduce) { els.forEach(function (e) { e.classList.add('on'); }); return; }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
@@ -109,11 +144,13 @@
   }
 
   function boot() {
-    if (window.BADGES && window.BADGES.length) { build(); return; }
+    // 等图表与字体落定后再量版面，避免把涂鸦放进稍后才撑开的图表区域
+    function later() { setTimeout(build, 420); }
+    if (window.BADGES && window.BADGES.length) { later(); return; }
     // 子页可能未引入 badges.js，这里按 doodles.js 的相对位置补载
     var sc = document.createElement('script');
     sc.src = BASE + 'assets/js/badges.js?v=20261215';
-    sc.onload = function () { build(); };
+    sc.onload = later;
     document.body.appendChild(sc);
   }
 
