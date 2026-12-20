@@ -776,7 +776,7 @@
 
   /* ------------------------------------------------------------
      集中度曲线（洛伦兹折线）：曲线从左向右描出、逐条错峰；悬停图例/曲线只看这一条
-     opt = { aria, series:[{name, color, dash, pts:[[x%,y%]...]}], mark:{x, label},
+     opt = { aria, series:[{name, short, color, dash, pts:[[x%,y%]...]}], mark:{x, label},
              xname, yname, tip(series)->html }
      ------------------------------------------------------------ */
   FX.lz = function (host, opt) {
@@ -805,7 +805,8 @@
     var legend = document.createElement('div'); legend.className = 'fx-lz-legend';
     var ls = '';
     series.forEach(function (se, i) {
-      ls += '<button class="fx-lz-leg" type="button" data-i="' + i + '"><i' + (se.dash ? ' class="dash"' : '') + ' style="--c:' + se.color + '"></i><span>' + FX.esc(se.name) + '</span></button>';
+      ls += '<button class="fx-lz-leg" type="button" data-i="' + i + '"><i' + (se.dash ? ' class="dash"' : '') + ' style="--c:' + se.color + '"></i>' +
+        '<span class="fx-lz-leg-f">' + FX.esc(se.name) + '</span><span class="fx-lz-leg-s">' + FX.esc(se.short || se.name) + '</span></button>';
     });
     legend.innerHTML = ls;
     root.appendChild(plot); root.appendChild(legend);
@@ -868,18 +869,28 @@
       if (hit) return +hit.getAttribute('data-i');
       return -1;
     }
+    // 图例在右侧竖排时把提示框放到图例左边，避免盖住相邻图例；窄屏（图例在下方）浮在图例上方
+    function legAnchor(leg) {
+      var lr = leg.getBoundingClientRect();
+      if (window.innerWidth > 640) return { x: lr.left - 116, y: lr.top + lr.height / 2 };
+      var lt = legend.getBoundingClientRect().top;
+      return { x: lr.left + lr.width / 2, y: Math.min(lr.top + lr.height / 2, lt + 2) };
+    }
     root.addEventListener('pointermove', function (e) {
       var i = pick(e);
       if (i < 0) { if (cur >= 0) { cur = -1; clearFocus(); } return; }
-      if (cur !== i) { cur = i; clearFocus(); focus(i, e.clientX, e.clientY); }
-      else if (tip) { var hr = host.getBoundingClientRect(); tip.show(opt.tip(series[i]), e.clientX - hr.left, e.clientY - hr.top); }
+      var leg = e.target.closest && e.target.closest('.fx-lz-leg');
+      var a = leg ? legAnchor(leg) : { x: e.clientX, y: e.clientY };
+      if (cur !== i) { cur = i; clearFocus(); focus(i, a.x, a.y); }
+      else if (tip) { var hr = host.getBoundingClientRect(); tip.show(opt.tip(series[i]), a.x - hr.left, a.y - hr.top); }
     });
     root.addEventListener('pointerleave', function () { cur = -1; clearFocus(); });
     root.addEventListener('focusin', function (e) {
       var el = e.target.closest && e.target.closest('.fx-lz-leg, .fx-lz-hit');
       if (!el) return;
       var i = +el.getAttribute('data-i'), r = el.getBoundingClientRect();
-      cur = i; clearFocus(); focus(i, r.left + r.width / 2, r.top + r.height / 2);
+      var a = el.classList.contains('fx-lz-leg') ? legAnchor(el) : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      cur = i; clearFocus(); focus(i, a.x, a.y);
     });
     root.addEventListener('focusout', function (e) {
       var el = e.target.closest && e.target.closest('.fx-lz-leg, .fx-lz-hit');

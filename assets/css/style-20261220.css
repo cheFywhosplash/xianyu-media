@@ -1896,12 +1896,17 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   color:var(--muted);text-align:left;cursor:pointer;white-space:nowrap;transition:background .2s ease,color .2s ease,opacity .2s ease}
 .fx-lz-leg i{flex:none;display:block;width:18px;height:0;border-top:3px solid var(--c);border-radius:2px}
 .fx-lz-leg i.dash{border-top-style:dotted;border-top-width:2.6px}
+.fx-lz-leg-f{display:inline}
+.fx-lz-leg-s{display:none}
 .fx-lz-leg:hover,.fx-lz-leg:focus-visible,.fx-lz-leg.on{background:rgba(90,72,44,.07);color:var(--ink);outline:none}
 .fx-lz-leg.on span{font-weight:700}
 .fx-lz.focusing .fx-lz-leg:not(.on){opacity:.5}
 @media (max-width:640px){
-  .fx-lz-legend{position:static;transform:none;flex-direction:row;flex-wrap:wrap;gap:2px 4px;padding:0 2px 4px}
-  .fx-lz-leg{padding:3px 6px;font-size:11.5px;gap:6px}
+  .fx-lz-legend{position:static;transform:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:2px 4px;padding:0 2px 6px}
+  .fx-lz-leg{padding:3px 4px;font-size:10.5px;gap:4px;min-width:0}
+  .fx-lz-leg i{width:12px;border-top-width:2.6px}
+  .fx-lz-leg-f{display:none}
+  .fx-lz-leg-s{display:block;overflow:hidden;text-overflow:ellipsis}
 }
 
 /* —— 图 7 三段分流：自绘桑基（带状连线渐显 / 节点自上长出 / 悬停只看相连流向） —— */

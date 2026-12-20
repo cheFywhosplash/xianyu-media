@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>"错位"｜头条 6,612，次条 1,121</title>
-<link rel="stylesheet" href="../assets/css/style-20261220.css?v=38">
+<link rel="stylesheet" href="../assets/css/style-20261220.css?v=39">
 <style>
 /* 图表高度就地声明：即便外部样式表被缓存成旧版，桑基图也不会被压扁 */
 #sankey{height:760px}
@@ -66,10 +66,10 @@
 
     <figure class="reveal">
       <div id="lorenz" class="chart"></div>
-      <figcaption><b>图 8｜阅读的集中度。</b>横轴为账号内按阅读降序排列的文章累计占比，纵轴为累计阅读占比。曲线越靠上，说明越依赖少数几篇"爆款"。竖虚线处即"前 10% 文章"，最红安已累计 38.6% 的阅读，大潮网为 20.8%。</figcaption>
+      <figcaption><b>图 8｜阅读的集中度。</b>横轴为账号内按阅读降序排列的文章累计占比，纵轴为累计阅读占比。曲线越靠上，说明越依赖少数几篇"爆款"。图中八条彩线是八个代表账号，竖虚线处即"前 10% 文章"：最集中的镇赉融媒已累计 84.5% 的阅读，大潮网只有 20.8%；灰色虚线为全部 4,668 篇跨账号混排的结果。</figcaption>
     </figure>
 
-    <p class="reveal">每个账号内部，阅读都高度集中。最红安的前 10% 文章拿走了 <span class="num">38.6%</span> 的阅读，厚街发布 <span class="num">32.6%</span>，今日逊克 <span class="num">34.9%</span>；相对均衡的大潮网和桐乡发布也在 <span class="num">20%</span> 以上。全样本层面，仅 4 个账号就贡献了 <span class="hl">29.4%</span> 的总阅读。</p>
+    <p class="reveal">每个账号内部，阅读都高度集中。38 个账号的前 10% 文章拿走阅读份额，中位数是 <span class="num">33.2%</span>：最红安 <span class="num">38.6%</span>，石狮融媒 <span class="num">40.6%</span>，西昌发布 <span class="num">49.6%</span>；最极端的镇赉融媒，126 篇里前 12 篇就拿走了 <span class="hl-red">84.5%</span>，其中 6 篇油价调整稿占了全号阅读的 <span class="num">66.9%</span>。即便最均衡的桐乡发布和大潮网，也在 <span class="num">20%</span> 以上——没有一个号能例外。全样本层面，仅 4 个账号就贡献了 <span class="hl">29.4%</span> 的总阅读。</p>
 
     <p class="reveal">这意味着，一个号看上去每天在更新，实际被读到的可能只有每周一两篇。其余的内容，构成了漂亮的更新日历，却没有进入任何人的信息流。</p>
 
@@ -94,10 +94,10 @@
   </div>
 </footer>
 
-<script src="../assets/js/data.js?v=20261215"></script>
+<script src="../assets/js/data.js?v=20261220"></script>
 <script src="../assets/js/sankey.js?v=20261208a"></script>
 <script src="../assets/js/common.js?v=20261221"></script>
-<script src="../assets/js/chartfx.js?v=20261229"></script>
+<script src="../assets/js/chartfx.js?v=20261230"></script>
 <script>
 const D=window.DATA, A=D.accounts;
 
@@ -168,35 +168,35 @@ const D=window.DATA, A=D.accounts;
   });
 })();
 
-// 集中度曲线（前 10% 文章拿走多少阅读）：描线 + 图例/曲线聚焦
+// 集中度曲线（前 10% 文章拿走多少阅读）：八条代表账号曲线 + 全部样本虚线，描线 + 图例/曲线聚焦
 (function(){
   const el=document.getElementById('lorenz');
   if(!el) return;
-  const KEEP=['最红安','今日逊克','大潮网'];
-  const COLOR={'最红安':'#c0392b','今日逊克':'#7b3f3a','大潮网':'#f8a602'};
+  // 八个代表账号：从最集中的镇赉融媒（84.5%）到最均衡的大潮网（20.8%），按集中度降序排列
+  const KEEP=['镇赉融媒','西昌发布','石狮融媒','最红安','今日逊克','厚街发布','昆山发布','大潮网'];
+  const COLOR={'镇赉融媒':'#6b2f6b','西昌发布':'#3a73a6','石狮融媒':'#3f8a72','最红安':'#c0392b',
+    '今日逊克':'#7b3f3a','厚街发布':'#6f8b3c','昆山发布':'#b46a2a','大潮网':'#f8a602'};
   const series=KEEP.map(n=>{
     const L=D.lorenz.find(x=>x.name===n), a=A.find(x=>x.name===n);
     const pts=L.curve.slice(0,-1).map((y,k)=>[Math.min(k*4,a.n-1)/(a.n-1)*100,y]);
     pts.push([100,100]);
-    return {name:n+'（前10%占'+a.top10+'%）', color:COLOR[n], pts:pts, top10:a.top10, acc:n, n:a.n};
+    return {name:n+'（前10%占'+a.top10+'%）', short:n+' '+a.top10+'%', color:COLOR[n], pts:pts, top10:a.top10, acc:n, n:a.n};
   });
   const all=D.overallCurve.map((y,k)=>[k*100/(D.overallCurve.length-1),y]);
   all[all.length-1][1]=100;
-  series.push({name:'全部 4,668 篇', color:'#b9b2a3', dash:true, pts:all});
-  const t10=(function(){
-    let i=0;
-    while(i<all.length-2 && all[i+1][0]<10) i++;
-    const p1=all[i], p2=all[i+1], f=(10-p1[0])/((p2[0]-p1[0])||1);
-    return (p1[1]+(p2[1]-p1[1])*Math.max(0,Math.min(1,f))).toFixed(1);
-  })();
+  series.push({name:'全部 4,668 篇（混排）', short:'全部 4,668 篇', color:'#b9b2a3', dash:true, pts:all});
+  // 全部 4,668 篇混排后，前 10% 文章（466 篇）的阅读占比，用原始阅读数精确计算
+  const reads=D.dots.head.concat(D.dots.sub).sort((x,y)=>y-x);
+  const k10=Math.floor(reads.length/10);
+  const t10=(reads.slice(0,k10).reduce((s,x)=>s+x,0)/reads.reduce((s,x)=>s+x,0)*100).toFixed(1);
   FX.lz(el, {
-    aria:'阅读集中度曲线：最红安、今日逊克、大潮网与全部样本的文章累计占比与阅读累计占比曲线',
+    aria:'阅读集中度曲线：镇赉融媒、西昌发布、石狮融媒、最红安、今日逊克、厚街发布、昆山发布、大潮网八个账号与全部 4,668 篇样本的文章累计占比与阅读累计占比曲线',
     yname:'阅读累计占比（%）',
     xname:'文章累计占比（%，按阅读从高到低）',
     mark:{x:10, label:'前 10% 文章'},
     series:series,
     tip:s=>s.dash
-      ? '<b>全部 4,668 篇</b><br>前 10% 文章累计 '+t10+'% 阅读'
+      ? '<b>全部 4,668 篇（跨账号混排）</b><br>前 10% 文章（466 篇）累计 '+t10+'% 阅读'
       : '<b>'+s.acc+'</b><br>前 10% 文章累计 '+s.top10+'% 阅读<br>账号样本 '+s.n+' 篇'
   });
 })();
