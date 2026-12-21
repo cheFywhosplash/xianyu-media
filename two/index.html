@@ -19,7 +19,17 @@
 #dup .dm-item{position:absolute;left:0;top:0;display:inline-flex;align-items:center;white-space:nowrap;
   padding:calc(var(--fs,16px) * .46) 0;font-size:var(--fs,16px);line-height:1.2;will-change:transform;
   -webkit-user-select:none;user-select:none}
-#dup .dm-bubble{position:relative;display:block;padding:.17em .68em .21em;white-space:nowrap;
+/* 弹幕前面的 logo 小球：与牌子连在一起（压住左端），滚动时小球原地打转把牌子带着走 */
+#dup .dm-ball{position:relative;z-index:1;flex:none;display:block;width:1.42em;height:1.42em;margin-right:-.36em;
+  border-radius:50%;overflow:hidden;background:#fffdf6;border:1.3px solid #2b241b;
+  box-shadow:0 2px 0 rgba(38,28,16,.32),0 4px 8px rgba(74,50,18,.22);
+  pointer-events:none}
+#dup .dm-ball img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;
+  pointer-events:none;-webkit-user-select:none;user-select:none;will-change:transform}
+#dup .dm-ball::after{content:"";position:absolute;left:12%;top:8%;width:36%;height:29%;border-radius:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,0));transform:rotate(-24deg);
+  pointer-events:none}
+#dup .dm-bubble{position:relative;display:block;padding:.17em .68em .21em .9em;white-space:nowrap;
   font-family:"Songti SC","Noto Serif SC","STSong","SimSun",serif;font-weight:700;letter-spacing:0;color:var(--ink);
   background:linear-gradient(180deg,#fffdf6 0%,#fbf1da 100%);border:1.3px solid #2b241b;border-radius:999px;
   box-shadow:0 1.5px 0 rgba(38,28,16,.4),0 4px 8px rgba(74,50,18,.14),inset 0 1px 0 rgba(255,255,255,.92);
@@ -93,7 +103,7 @@
 
     <figure class="reveal">
       <div id="dup" class="chart tall"></div>
-      <figcaption><b>图 4｜被最多账号同时采用的标题。</b>弹幕里飘过的，是样本中被多个账号原样采用的标题；牌子上方的小签标着采用它的账号数，字号随账号数变大——牌越大、数字越大，跟发的号越多。同一篇通稿，从东部沿海一路铺到东北县城。</figcaption>
+      <figcaption><b>图 4｜被最多账号同时采用的标题。</b>弹幕里飘过的，是样本中被多个账号原样采用的标题；牌子上方的小签标着采用它的账号数，字号随账号数变大——牌越大、数字越大，跟发的号越多。每块牌子前面滚着一颗同题账号的 logo 小球——同一篇通稿，换的只是前面的头像；从东部沿海一路铺到东北县城。</figcaption>
     </figure>
 
     <p class="reveal">"油价调整通知"出现在 <span class="num">13</span> 个账号里；"今天起，电视不得播放开机广告"出现在 <span class="num">11</span> 个；"医保上线新功能！"<span class="num">9</span> 个。再往下是"你已被移出'相亲相爱一家人'群聊""事关体检，国家卫健委最新要求""关于年休假的提醒"——它们有一个共同点：<span class="hl">与本地民情民意无关，却几乎零发布成本</span>。</p>
@@ -137,6 +147,7 @@
 </footer>
 
 <script src="../assets/js/data.js?v=20261220"></script>
+<script src="../assets/js/badges.js?v=20261215"></script>
 <script src="../assets/js/common.js?v=20261221"></script>
 <script src="../assets/js/chartfx.js?v=20261230"></script>
 <script>
@@ -150,6 +161,9 @@ const D=window.DATA;
     .sort((a,b)=>b.accs.length-a.accs.length||b.n-a.n);
   const mq=matchMedia('(prefers-reduced-motion: reduce)');
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  /* 账号头像：BADGES 里是相对站点根的路径，本页在 two/ 下要补 ../ */
+  const AV={}; (window.BADGES||[]).forEach(function(b){ AV[b.n]=b.s; });
+  const avSrc=function(n){ return AV[n]?('../'+AV[n]):'../assets/avatars/av01.jpg'; };
   const cnts=d.map(x=>x.accs.length), cmin=Math.min.apply(null,cnts), cmax=Math.max.apply(null,cnts);
   let curW=0, pin=-1, live=null, tip=null;
   function fsOf(c){
@@ -194,15 +208,20 @@ const D=window.DATA;
     tip.style.top=top.toFixed(1)+'px';
   }
   function hideTip(){ if(tip) tip.classList.remove('on'); }
-  function makeItem(x, idx, maxCh){
+  function makeItem(x, idx, maxCh, avName){
     const fs=fsOf(x.accs.length), cs=Math.max(9,Math.round(fs*.52*10)/10);
     const it=document.createElement('span');
     it.className='dm-item'+(idx<3?' is-top':''); it.dataset.idx=idx;
     it.style.setProperty('--fs',fs+'px'); it.style.setProperty('--cs',cs+'px');
+    const ball=document.createElement('span'); ball.className='dm-ball';
+    const bi=document.createElement('img'); bi.src=avSrc(avName||x.accs[0]); bi.alt=''; bi.draggable=false;
+    bi.decoding='async';
+    ball.appendChild(bi);
     const b=document.createElement('span'); b.className='dm-bubble';
     b.appendChild(document.createTextNode(x.title.length>maxCh?x.title.slice(0,maxCh)+'…':x.title));
     const c=document.createElement('span'); c.className='dm-count'; c.textContent=x.accs.length+' 个号';
-    b.appendChild(c); it.appendChild(b);
+    b.appendChild(c);
+    it.appendChild(ball); it.appendChild(b);
     return it;
   }
   function ariaLabel(){
@@ -229,56 +248,66 @@ const D=window.DATA;
     const foot=document.createElement('div'); foot.className='dm-foot'; foot.setAttribute('aria-hidden','true');
     tip=document.createElement('div'); tip.className='dm-tip'; tip.setAttribute('aria-hidden','true');
     if(reduce){
-      d.forEach((x,i)=>stage.appendChild(makeItem(x,i,maxCh)));
+      d.forEach((x,i)=>stage.appendChild(makeItem(x,i,maxCh,x.accs[0])));
       el.appendChild(foot); el.appendChild(tip); setDetail(-1);
       return;
     }
     stage.tabIndex=0;
     const SH=stage.clientHeight||el.clientHeight-28;
     const lanes=W<560?4:5;
-    const gap=W<560?Math.round(Math.max(12,Math.min(20,W*.05))):Math.round(Math.max(24,Math.min(34,W*.03)));
+    const gap=W<560?Math.round(Math.max(16,Math.min(24,W*.06))):Math.round(Math.max(26,Math.min(36,W*.032)));
     const laneH=SH/lanes;
-    const speed0=Math.max(44,Math.min(60,W*.062));
+    const speed0=Math.max(44,Math.min(64,W*.06));
     const kSpd=[1,.9,.97,1.06,.94,1.02,.91], laneSpeed=[];
     for(let l=0;l<lanes;l++) laneSpeed.push(speed0*kSpd[l%kSpd.length]);
-    const eng={dead:false, raf:0, io:null, visible:true, last:0, items:null};
+    const eng={dead:false, raf:0, io:null, visible:true, last:0, copies:null, byEl:null};
     live=eng;
-    const items=d.map(function(x,i){
-      const e=makeItem(x,i,maxCh); stage.appendChild(e);
-      return {i:i, el:e, w:e.offsetWidth, h:e.offsetHeight, x:0, lane:0, speed:0, active:false, readyAt:0, hover:false};
+    /* 每个标题先量好整块牌子的宽高（连同前面的 logo 小球） */
+    const probe=d.map(function(x,i){
+      const e=makeItem(x,i,maxCh,x.accs[0]); e.style.visibility='hidden'; stage.appendChild(e);
+      return {i:i, x:x, el:e, w:e.offsetWidth, h:e.offsetHeight};
     });
-    eng.items=items;
-    function place(it){
-      it.el.style.top=Math.round(it.lane*laneH+(laneH-it.h)/2)+'px';
-      it.el.style.transform='translate3d('+it.x.toFixed(1)+'px,0,0)';
-    }
-    /* 开局的 11 块牌子按“最少占用”分到各条弹道；整条弹道两端对齐到窗口内，开局就铺满不空等 */
+    probe.forEach(function(p){ stage.removeChild(p.el); });
+    /* 11 块牌子按“最少占用”分到各条弹道 */
     const groups=[]; for(let l=0;l<lanes;l++) groups.push([]);
     const gw=new Array(lanes).fill(0);
-    items.forEach(function(it){
+    probe.forEach(function(it){
       let best=0; for(let l=1;l<lanes;l++) if(gw[l]<gw[best]) best=l;
       groups[best].push(it); gw[best]+=it.w+gap;
     });
-    const frac=[.14,.52,.28,.96,.42];
+    /* 每条弹道接成首尾相连的循环队列：总长 ≥ 一屏宽 + 最长一块牌，
+       任何一块从左边滑出就立刻接到队尾，右边永远接得上、不留空位；
+       同一标题的多块牌子轮流戴上同题账号里的不同头像。 */
+    const copies=[]; eng.byEl=new Map();
+    const stag=[0,.5,.22,.78,.38];
     groups.forEach(function(g,l){
       if(!g.length) return;
-      let T=-gap;
-      g.forEach(function(it){ T+=it.w+gap; });
-      let x=(W-T)*frac[l%frac.length];
-      g.forEach(function(it){
-        it.lane=l; it.x=x; it.speed=laneSpeed[l]; it.active=true; place(it);
-        x+=it.w+gap;
-      });
-    });
-    function pickLane(){
-      const ok=[];
-      for(let l=0;l<lanes;l++){
-        let right=-1e9;
-        for(let k=0;k<items.length;k++){ const it=items[k]; if(it.active&&it.lane===l&&it.x+it.w>right) right=it.x+it.w; }
-        if(right<=W+6-gap) ok.push(l);
+      let base=0, maxW=0;
+      g.forEach(function(it){ base+=it.w+gap; if(it.w>maxW) maxW=it.w; });
+      const need=W+maxW+gap*2+30;
+      const reps=Math.max(1,Math.ceil(need/base));
+      const total=base*reps;
+      let x=W+Math.round(stag[l%stag.length]*(W<560?60:130))-total+gap;
+      function paint(c){
+        c.el.style.transform='translate3d('+c.x.toFixed(1)+'px,0,0)';
+        if(c.img) c.img.style.transform='rotate('+(-c.ang).toFixed(1)+'deg)';
       }
-      return ok.length?ok[Math.floor(Math.random()*ok.length)]:-1;
-    }
+      for(let r=0;r<reps;r++){
+        g.forEach(function(it,gi){
+          const el=makeItem(it.x, it.i, maxCh, it.x.accs[(r+l)%it.x.accs.length]);
+          el.style.top=Math.round(l*laneH+(laneH-it.h)/2)+'px';
+          stage.appendChild(el);
+          const ball=el.querySelector('.dm-ball');
+          const c={i:it.i, el:el, img:ball?ball.querySelector('img'):null, w:it.w, h:it.h, x:x,
+            lane:l, speed:laneSpeed[l], ang:((r*g.length+gi+l)*67)%360, r:ball?(ball.offsetWidth/2||10):10, hover:false};
+          c._paint=paint;
+          copies.push(c); eng.byEl.set(el,c);
+          paint(c);
+          x+=it.w+gap;
+        });
+      }
+    });
+    eng.copies=copies;
     el.appendChild(foot); el.appendChild(tip); setDetail(-1);
     if('IntersectionObserver' in window){
       eng.io=new IntersectionObserver(function(es){ eng.visible=es[0].isIntersecting; eng.last=performance.now(); },{threshold:.04});
@@ -293,32 +322,33 @@ const D=window.DATA;
       let dt=(now-eng.last)/1000; eng.last=now;
       if(!eng.visible||kbFocus()) return;
       if(dt<=0) return; if(dt>.06) dt=.06;
-      for(let k=0;k<items.length;k++){
-        const it=items[k];
-        if(it.active){
-          if(it.hover||it.i===pin) continue;
-          let nx=it.x-it.speed*dt;
-          for(let m=0;m<items.length;m++){
-            const o=items[m];
-            if(o===it||!o.active||o.lane!==it.lane||!(o.hover||o.i===pin)) continue;
-            if(o.x<it.x){
-              const lim=o.x+o.w+gap;
-              if(nx<lim&&lim<=it.x+.5) nx=lim;
-            }
+      for(let k=0;k<copies.length;k++){
+        const it=copies[k];
+        if(it.hover||it.i===pin) continue;
+        let nx=it.x-it.speed*dt;
+        for(let m=0;m<copies.length;m++){
+          const o=copies[m];
+          if(o===it||o.lane!==it.lane||!(o.hover||o.i===pin)) continue;
+          if(o.x<it.x){
+            const lim=o.x+o.w+gap;
+            if(nx<lim&&lim<=it.x+.5) nx=lim;
           }
-          it.x=nx;
-          if(it.x+it.w<-4){
-            it.active=false;
-            it.readyAt=now+(W<560?45:60)+Math.random()*(W<560?110:150);
-          } else it.el.style.transform='translate3d('+it.x.toFixed(1)+'px,0,0)';
-        } else if(now>=it.readyAt){
-          const l=pickLane();
-          if(l>=0){
-            it.lane=l; it.speed=laneSpeed[l]; it.x=W+6; it.active=true;
-            it.el.style.top=Math.round(it.lane*laneH+(laneH-it.h)/2)+'px';
-            it.el.style.transform='translate3d('+it.x.toFixed(1)+'px,0,0)';
-          } else it.readyAt=now+70;
         }
+        if(nx!==it.x){
+          /* 滚过的距离折成转角：小球贴地滚动，把整块牌子带着往前走 */
+          it.ang+=(it.x-nx)/it.r*57.29578;
+          it.x=nx;
+        }
+        if(it.x+it.w<-gap){
+          /* 滑出左边：立刻接到同轨最右端的后面，马上跟上下一轮 */
+          let tail=-1e9;
+          for(let m=0;m<copies.length;m++){
+            const o=copies[m];
+            if(o!==it&&o.lane===it.lane&&o.x+o.w>tail) tail=o.x+o.w;
+          }
+          it.x=tail+gap;
+        }
+        it._paint(it);
       }
     }
     eng.raf=requestAnimationFrame(frame);
@@ -327,7 +357,7 @@ const D=window.DATA;
     if(e.pointerType==='touch') return;
     const it=e.target.closest&&e.target.closest('.dm-item'); if(!it) return;
     const idx=+it.dataset.idx;
-    if(live&&live.items&&live.items[idx]) live.items[idx].hover=true;
+    if(live&&live.byEl){ const c=live.byEl.get(it); if(c) c.hover=true; }
     if(pin>=0) return;
     setDetail(idx); showTip(it);
   });
@@ -336,7 +366,7 @@ const D=window.DATA;
     const it=e.target.closest&&e.target.closest('.dm-item'); if(!it) return;
     if(e.relatedTarget&&it.contains(e.relatedTarget)) return;
     const idx=+it.dataset.idx;
-    if(live&&live.items&&live.items[idx]) live.items[idx].hover=false;
+    if(live&&live.byEl){ const c=live.byEl.get(it); if(c) c.hover=false; }
     if(pin>=0) return;
     hideTip(); setDetail(-1);
   });
