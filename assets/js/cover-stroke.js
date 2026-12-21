@@ -16,10 +16,10 @@
   var MARKS = ['#ffffff', '#ffd77a']; // 描边色 / 白色描边
   var TITLE_GLOW = 30;
   var SUB_GLOW = 15;
-  var TITLE_MS = 2600;
-  var SUB_MS = 1900;
-  var LEAD = 150;             // 开场稍等，先看勋章落下
-  var GAP = 150;               // 两行之间的停顿
+  var TITLE_MS = 1750;
+  var SUB_MS = 1300;
+  var LEAD = 100;             // 开场稍等，先看勋章落下
+  var GAP = 110;              // 两行之间的停顿
   var DRAW_END = 0.78;         // 0 → 78% 的时间画完轮廓
   var HOLD_END = 0.90;         // 78% → 90% 保持轮廓与光晕
   var DASH_SLACK = 2.5;        // 字形轮廓总长 ≈ 行宽 × 2.5

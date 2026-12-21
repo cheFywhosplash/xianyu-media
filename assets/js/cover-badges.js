@@ -95,7 +95,7 @@
       img.loading = 'eager';
       img.draggable = false;
       el.appendChild(img);
-      el.style.opacity = (rand(0.60, 0.84) * (innerWidth < 820 ? 0.55 : 1)).toFixed(2);
+      el.style.opacity = (rand(0.72, 0.93) * (innerWidth < 820 ? 0.72 : 1)).toFixed(2);
       field.appendChild(el);
 
       var s = rand(0.94, 1.06);
