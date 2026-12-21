@@ -184,7 +184,7 @@
     ['#93c8f3', '#438fda', '#215e9f'], ['#aeb8f6', '#6874d6', '#3d49a2'], ['#cba2f1', '#9157d0', '#5e2f96'],
     ['#f4a1ce', '#d3579f', '#96326c'], ['#e3b684', '#b77b39', '#7c4c1e']
   ];
-  var lhGame = null, lhSave = null;
+  var lhGame = null, lhSave = null, lhHintShown = false;
 
   /* 桌面 7×7（49 格）、窄屏 6×6（36 格） */
   function lhDims() { return root.clientWidth >= 600 ? 7 : 6; }
@@ -255,6 +255,32 @@
       }
     }
     return false;
+  }
+  /* 首次进入的提示：找一组能被消掉的三个同款方块（返回交换前它们所在的格子） */
+  function lhFindHint(g) {
+    var R = g.length, C = g[0].length, r, c, m, i, p, src, seen, cells, h;
+    function trySwap(r1, c1, r2, c2) {
+      if (r2 >= R || c2 >= C) return null;
+      if (g[r1][c1] === g[r2][c2]) return null;
+      var t = g[r1][c1]; g[r1][c1] = g[r2][c2]; g[r2][c2] = t;
+      m = lhFindMatches(g);
+      t = g[r1][c1]; g[r1][c1] = g[r2][c2]; g[r2][c2] = t;
+      if (!m.length) return null;
+      cells = []; seen = {};
+      for (i = 0; i < m.length && cells.length < 3; i++) {
+        p = m[i];
+        /* 交换后匹配格里的方块，交换前在另一格（被换进来的那一块） */
+        src = (p[0] === r1 && p[1] === c1) ? [r2, c2] : (p[0] === r2 && p[1] === c2) ? [r1, c1] : [p[0], p[1]];
+        var key = src[0] * C + src[1];
+        if (!seen[key]) { seen[key] = 1; cells.push(src); }
+      }
+      return cells.length === 3 ? cells : null;
+    }
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+      h = trySwap(r, c, r, c + 1) || trySwap(r, c, r + 1, c);
+      if (h) return h;
+    }
+    return null;
   }
   /* 发牌：每个号至少 3 个，初始无三连，且一定有可消的一步 */
   function lhGenBoard(cols, rows, total) {
@@ -528,6 +554,7 @@
 
     function onClick(e) {
       if (e.target.closest && e.target.closest('.lh-again')) { if (e.preventDefault) e.preventDefault(); restartLh(); return; }
+      if (G.cancelHint) G.cancelHint();
       if (G.cleared || G.lock) return;
       if (G.swiped) { G.swiped = false; return; }
       var b = e.target.closest ? e.target.closest('.lh-tile') : null;
@@ -547,6 +574,7 @@
     /* 手势：按住一格往上下左右一划，也能交换 */
     var swipe = null;
     function onDown(e) {
+      if (G.cancelHint) G.cancelHint();
       if (G.cleared || G.lock) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       var b = e.target.closest ? e.target.closest('.lh-tile') : null;
@@ -584,6 +612,7 @@
       sc.removeEventListener('pointermove', onMove);
       sc.removeEventListener('pointerup', onUp);
       sc.removeEventListener('pointercancel', onCancel);
+      if (G.cancelHint) G.cancelHint();
       swipe = null; G.pick = null; G.lock = false;
     };
 
@@ -615,6 +644,28 @@
     sc.addEventListener('pointermove', onMove);
     sc.addEventListener('pointerup', onUp);
     sc.addEventListener('pointercancel', onCancel);
+    /* 第一次点开：在一组能被消掉的三个方块上做很浅的荧光闪烁（仅首次、仅全新开局） */
+    if (!lhHintShown && !restored && !G.cleared) {
+      lhHintShown = true;
+      var hm = lhFindHint(G.grid);
+      if (hm) {
+        var hintBtns = hm.map(function (p) { return tileAt(p[0], p[1]); });
+        var hintT = 0;
+        var hintClear = function () {
+          if (!hintBtns) return;
+          hintBtns.forEach(function (b) { if (b) b.classList.remove('is-hint'); });
+          hintBtns = null;
+          clearTimeout(hintT); hintT = 0;
+        };
+        G.cancelHint = hintClear;
+        after(reduce ? 0 : 760, function () {
+          if (!hintBtns || G.cleared || G.lock || G.moves) return;
+          hintBtns.forEach(function (b) { if (b) b.classList.add('is-hint'); });
+          hintT = setTimeout(hintClear, reduce ? 3200 : 5200);
+          G.timers.push(hintT);
+        });
+      }
+    }
     if (G.order.length) {
       var cur = (state.acc && G.order.indexOf(state.acc) >= 0) ? state.acc : G.order[G.order.length - 1];
       state.acc = cur;

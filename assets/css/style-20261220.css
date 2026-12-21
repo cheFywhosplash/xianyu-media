@@ -1089,6 +1089,19 @@ p.reveal.rv-line.split-static .ln{transition:none;opacity:1;transform:none}
     0 5px 0 rgba(60,40,10,.26),0 10px 16px rgba(60,46,20,.26);
   filter:saturate(1.08) brightness(1.04);
 }
+/* 第一次点开三消：可被消掉的三个方块 · 很浅的荧光闪烁（闪 4 下后由脚本撤掉） */
+.sc-lh .lh-tile.is-hint{z-index:4}
+.sc-lh .lh-tile.is-hint:not(.is-pick)::after{
+  content:"";position:absolute;inset:-7%;z-index:3;border-radius:32%;pointer-events:none;
+  background:radial-gradient(circle at 50% 47%,rgba(255,255,224,.42) 0%,rgba(218,255,148,.38) 46%,rgba(190,255,110,0) 74%);
+  box-shadow:0 0 0 1.5px rgba(234,255,174,.55),0 0 12px 3px rgba(204,255,126,.32),inset 0 0 9px rgba(255,255,222,.30);
+  mix-blend-mode:screen;opacity:.12;
+  animation:lhHintGlow 1.15s ease-in-out 4;
+}
+@keyframes lhHintGlow{
+  0%,100%{opacity:.12}
+  50%{opacity:.62}
+}
 .lh-in{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
   animation:lhTileIn .46s cubic-bezier(.2,1.25,.32,1) both;animation-delay:calc(var(--i,0) * 12ms);
@@ -1941,6 +1954,7 @@ div.fx-tip b{color:var(--ink);font-weight:800}
   .ppotpop{animation:none;opacity:1;transform:translate(-50%,-50%)}
   .hball{opacity:1}
   .lh-burst{display:none!important}
+  .sc-lh .lh-tile.is-hint:not(.is-pick)::after{animation:none!important;opacity:.42}
   .sc-lh .lh-tile.is-pop .lh-in,.sc-lh .lh-tile.is-wrong .lh-in,.sc-lh .lh-tile.is-swap .lh-in,.sc-lh .lh-tile.is-drop .lh-in,.sc-lh .lh-tile.is-reshuffle .lh-in{animation:none!important}
   .lh-tile,.lh-tile::before,.lh-tile .lh-face,.lh-tile .lh-in{transition:none!important}
   .lh-toast,.lh-chip,.lh-dot,.qcom-info{transition:none!important;animation:none!important}
